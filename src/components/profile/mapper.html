@@ -276,6 +276,20 @@
 
     </div>
 
+    <div class='bigrow sinput'>
+        <div class='keyboard'>
+            <div class='title'>SINPUT <span>SInput mode only, ignored in other modes</span></div>
+            <div>
+                <div
+                    *ngFor='let action of sinputActions'
+                    class='key'
+                    [ngClass]='pickCls(action)'
+                    (click)='pick(action)'
+                    >{{sinputLabels[action]}}</div>
+            </div>
+        </div>
+    </div>
+
     <div class='close buttons'>
         <button (click)='hideDialog()'>Close</button>
     </div>

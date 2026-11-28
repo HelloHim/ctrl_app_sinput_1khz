@@ -110,6 +110,7 @@ export class WebusbService {
     const filters = [
       {vendorId:0x0170},
       {vendorId:0x045E, productId:0x028E},
+      {vendorId:0x2E8A, productId:0x10C6},  // SInput mode.
     ]
     let usbDevice = await navigator.usb.requestDevice({filters});
     let usbDevices = this.devices.map((device) => device.usbDevice)

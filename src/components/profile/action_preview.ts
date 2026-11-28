@@ -4,7 +4,7 @@
 import { Component, Input } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { WebusbService } from 'services/webusb'
-import { HID, isAxis } from 'lib/hid'
+import { HID, isAxis, isSinputAction, SINPUT_LABELS } from 'lib/hid'
 import { ActionGroup } from 'lib/actions'
 import { CtrlButton, CtrlGyroAxis, CtrlRotary, CtrlHome, sectionIsAnalog } from 'lib/ctrl'
 
@@ -80,6 +80,7 @@ export class ButtonComponent {
   }
 
   getText(action: number) {
+    if (isSinputAction(action)) return SINPUT_LABELS[action]
     let label = HID[action]
     // Keys.
     label = label.replace('KEY_', '')
@@ -216,6 +217,7 @@ export class ButtonComponent {
     const hid = HID[action]
     if (hid.startsWith('KEY')) cls += ' square round'
     if (hid.startsWith('MOUSE')) cls += ' square round'
+    if (hid.startsWith('SINPUT')) cls += ' square round'
     if (hid.startsWith('GAMEPAD')) cls += ' circle'
     if (action == HID.PROC_HOME_GAMEPAD) cls += ' circle'
     if (icon.icon && !icon.showLabel) cls += ' icon fixed'

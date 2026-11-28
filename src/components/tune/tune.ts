@@ -169,6 +169,7 @@ const modes: Modes = {
       {index: 0, name: 'Windows', desc:'',                fixed:'XInput', leds:0b0001, blink:0b1000, readonly:true},
       {index: 1, name: 'Linux',   desc:'and Steam Deck',  fixed:'XPad',   leds:0b0001, blink:0b0100, readonly:true},
       {index: 2, name: 'Generic', desc:'aka DirectInput', fixed:'HID',    leds:0b0001, blink:0b0010, readonly:true},
+      {index: 3, name: 'SInput',  desc:'native gyro',     fixed:'HID',    leds:0b0001, blink:0b1010, readonly:true},
     ]
   },
   touch_sens: {

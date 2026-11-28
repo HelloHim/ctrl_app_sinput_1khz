@@ -261,6 +261,34 @@ export enum HID {
   PROC_IGNORE_LED_WARNINGS,
   PROC_SLEEP,
   PROC_PAIR,
+
+  // Extra SInput gamepad buttons (SInput mode only, other modes ignore them).
+  SINPUT_LEFT_PADDLE_1,
+  SINPUT_RIGHT_PADDLE_1,
+  SINPUT_LEFT_PADDLE_2,
+  SINPUT_RIGHT_PADDLE_2,
+  SINPUT_TOUCHPAD,
+  SINPUT_MISC_1,
+  SINPUT_MISC_2,
+  SINPUT_MISC_3,
+  SINPUT_MISC_4,
+}
+
+// SDL gamepad button names for the SInput actions.
+export const SINPUT_LABELS: {[action: number]: string} = {
+  [HID.SINPUT_LEFT_PADDLE_1]: 'Left Paddle 1',
+  [HID.SINPUT_RIGHT_PADDLE_1]: 'Right Paddle 1',
+  [HID.SINPUT_LEFT_PADDLE_2]: 'Left Paddle 2',
+  [HID.SINPUT_RIGHT_PADDLE_2]: 'Right Paddle 2',
+  [HID.SINPUT_TOUCHPAD]: 'Touchpad',
+  [HID.SINPUT_MISC_1]: 'Misc 1',
+  [HID.SINPUT_MISC_2]: 'Misc 2',
+  [HID.SINPUT_MISC_3]: 'Misc 3',
+  [HID.SINPUT_MISC_4]: 'Misc 4',
+}
+
+export function isSinputAction(action: HID) {
+  return action >= HID.SINPUT_LEFT_PADDLE_1 && action <= HID.SINPUT_MISC_4
 }
 
 export function isMouseAxis(action: HID) {
