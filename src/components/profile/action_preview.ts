@@ -205,6 +205,10 @@ export class ButtonComponent {
     if (hid == 'GAMEPAD_SELECT') icon = 'stack'
     if (hid == 'GAMEPAD_START') icon = 'menu'
     if (hid == 'PROC_HOME_GAMEPAD') icon = 'home'
+    if (hid.startsWith('SINPUT_')) {
+      icon = hid == 'SINPUT_TOUCHPAD' ? 'touch_app' : 'stadia_controller'
+      showLabel = true
+    }
     if (['KEY_LEFT', 'GAMEPAD_LEFT'].includes(hid)) icon = 'arrow_back'
     if (['KEY_RIGHT', 'GAMEPAD_RIGHT'].includes(hid)) icon = 'arrow_forward'
     if (['KEY_UP', 'GAMEPAD_UP'].includes(hid)) icon = 'arrow_upward'
@@ -217,7 +221,7 @@ export class ButtonComponent {
     const hid = HID[action]
     if (hid.startsWith('KEY')) cls += ' square round'
     if (hid.startsWith('MOUSE')) cls += ' square round'
-    if (hid.startsWith('SINPUT')) cls += ' square round'
+    if (hid.startsWith('SINPUT')) cls += ' circle'
     if (hid.startsWith('GAMEPAD')) cls += ' circle'
     if (action == HID.PROC_HOME_GAMEPAD) cls += ' circle'
     if (icon.icon && !icon.showLabel) cls += ' icon fixed'

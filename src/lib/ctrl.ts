@@ -107,6 +107,7 @@ export enum SectionIndex {
   MACRO_2,
   MACRO_3,
   MACRO_4,
+  TOUCH = 62,
   HOME = 100,
 }
 

@@ -5,7 +5,7 @@ import { Component, Input } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
 import { ActionGroup } from 'lib/actions'
-import { HID, SINPUT_LABELS } from 'lib/hid'
+import { HID } from 'lib/hid'
 
 @Component({
   selector: 'app-action-selector',
@@ -26,8 +26,4 @@ export class ActionSelectorComponent {
   @Input() cls: Function = ()=>{}
   // Template aliases.
   HID = HID
-
-  actionName(action: HID) {
-    return SINPUT_LABELS[action] ?? HID[action]
-  }
 }

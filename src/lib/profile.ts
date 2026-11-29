@@ -35,6 +35,7 @@ export class Profile {
     public buttonR1: CtrlButton = new CtrlButton(0, 0, 0),
     public buttonR2: CtrlButton = new CtrlButton(0, 0, 0),
     public buttonR4: CtrlButton = new CtrlButton(0, 0, 0),
+    public buttonTouch: CtrlButton = new CtrlButton(0, 0, 0),
     // Left stick.
     public settingsLStick: CtrlThumbstick = getEmptyThumbstick(),
     public buttonLStickLeft: CtrlButton = new CtrlButton(0, 0, 0),

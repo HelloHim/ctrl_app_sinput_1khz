@@ -79,6 +79,7 @@ export class Profiles {
     profile.buttonR1 = await getButton(SectionIndex.R1)
     profile.buttonR2 = await getButton(SectionIndex.R2)
     profile.buttonR4 = await getButton(SectionIndex.R4)
+    profile.buttonTouch = await getButton(SectionIndex.TOUCH)
     // Left stick.
     profile.buttonLStickLeft = await getButton(SectionIndex.LSTICK_LEFT)
     profile.buttonLStickRight = await getButton(SectionIndex.LSTICK_RIGHT)

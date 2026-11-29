@@ -61,6 +61,10 @@
         position: relative
         overflow: hidden
         cursor: pointer
+        &.touch
+            // The hexagon sits in the top third of its (tall) grid row.
+            align-self: start
+            height: 44%
         &.overflow
             overflow: initial
             ::ng-deep

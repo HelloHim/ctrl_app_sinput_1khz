@@ -185,6 +185,7 @@ export class ProfileComponent {
       this.getMapping(profile.buttonR1),
       this.getMapping(profile.buttonR2),
       this.getMapping(profile.buttonR4),
+      this.getMapping(profile.buttonTouch),
     ]
     if (modeHas4DirOrMore(settingsLStick.mode)) {
       buttons.push(...[
@@ -265,6 +266,7 @@ const position = [
   {section: SectionIndex.X,                column: '17/19', row: '5/7' },
   {section: SectionIndex.B,                column: '17/19', row: '7/9' },
   {section: SectionIndex.A,                column: '17/19', row: 9 },
+  {section: SectionIndex.TOUCH,            column: '17/19', row: 10,    cls:'touch' },
   {section: SectionIndex.R4,               column: '17/19', row: 11 },
 
   {section: SectionIndex.LSTICK_UL,        column: 1,       row: 13 },

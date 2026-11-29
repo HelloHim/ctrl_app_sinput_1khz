@@ -306,6 +306,7 @@ const sectionTitles: SectionTitles = {
   [SectionIndex.R1]:               'Trigger R1',
   [SectionIndex.R2]:               'Trigger R2',
   [SectionIndex.R4]:               'Trigger R4',
+  [SectionIndex.TOUCH]:            'Touch surface',
   [SectionIndex.LSTICK_SETTINGS]:  'LStick Settings',
   [SectionIndex.LSTICK_LEFT]:      'LStick Left',
   [SectionIndex.LSTICK_RIGHT]:     'LStick Right',

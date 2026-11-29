@@ -7,7 +7,7 @@ import { CtrlSection, CtrlSectionMeta, CtrlButton, CtrlRotary } from 'lib/ctrl'
 import { CtrlThumbstick, CtrlGyro, CtrlGyroAxis, CtrlHome } from 'lib/ctrl'
 import { sectionIsAnalog } from 'lib/ctrl'
 import { ActionGroup } from 'lib/actions'
-import { HID, isAxis, SINPUT_LABELS } from 'lib/hid'
+import { HID, isAxis, SINPUT_NAMES } from 'lib/hid'
 
 @Component({
   selector: 'app-mapper',
@@ -30,8 +30,10 @@ export class MapperComponent {
   pickerMacro = 1
   pickerTune = 0
   HID = HID
-  sinputLabels = SINPUT_LABELS
-  sinputActions = Object.keys(SINPUT_LABELS).map(Number)
+  sinputNames = SINPUT_NAMES
+  sinputLeftPaddles = [HID.SINPUT_LEFT_PADDLE_1, HID.SINPUT_LEFT_PADDLE_2]
+  sinputRightPaddles = [HID.SINPUT_RIGHT_PADDLE_1, HID.SINPUT_RIGHT_PADDLE_2]
+  sinputMisc = [HID.SINPUT_MISC_1, HID.SINPUT_MISC_2, HID.SINPUT_MISC_3, HID.SINPUT_MISC_4]
 
   constructor() {}
 

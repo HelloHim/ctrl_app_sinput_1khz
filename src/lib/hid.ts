@@ -274,13 +274,26 @@ export enum HID {
   SINPUT_MISC_4,
 }
 
-// SDL gamepad button names for the SInput actions.
+// Short labels for the SInput actions, used on chips and picker keys.
 export const SINPUT_LABELS: {[action: number]: string} = {
+  [HID.SINPUT_LEFT_PADDLE_1]: 'LP1',
+  [HID.SINPUT_RIGHT_PADDLE_1]: 'RP1',
+  [HID.SINPUT_LEFT_PADDLE_2]: 'LP2',
+  [HID.SINPUT_RIGHT_PADDLE_2]: 'RP2',
+  [HID.SINPUT_TOUCHPAD]: 'TPad',
+  [HID.SINPUT_MISC_1]: 'Misc1',
+  [HID.SINPUT_MISC_2]: 'Misc2',
+  [HID.SINPUT_MISC_3]: 'Misc3',
+  [HID.SINPUT_MISC_4]: 'Misc4',
+}
+
+// SDL gamepad button names for the SInput actions, used in tooltips.
+export const SINPUT_NAMES: {[action: number]: string} = {
   [HID.SINPUT_LEFT_PADDLE_1]: 'Left Paddle 1',
   [HID.SINPUT_RIGHT_PADDLE_1]: 'Right Paddle 1',
   [HID.SINPUT_LEFT_PADDLE_2]: 'Left Paddle 2',
   [HID.SINPUT_RIGHT_PADDLE_2]: 'Right Paddle 2',
-  [HID.SINPUT_TOUCHPAD]: 'Touchpad',
+  [HID.SINPUT_TOUCHPAD]: 'Touchpad click',
   [HID.SINPUT_MISC_1]: 'Misc 1',
   [HID.SINPUT_MISC_2]: 'Misc 2',
   [HID.SINPUT_MISC_3]: 'Misc 3',
