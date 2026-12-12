@@ -614,7 +614,7 @@ export class CtrlThumbstick extends CtrlSection {
       Boolean(data[21]),  // Rotation anti-clockwise.
       Boolean(data[22]),  // Rotation absolute.
       Boolean(data[23]),  // Rotation RWS enabled.
-      data[24] || 80,  // Rotation RWS.
+      (data[24] | (data[29] << 8)) || 80,  // Rotation RWS (16 bit, high byte in the padding).
       data[25] || 20,  // Rotation sens axis.
       data[26] || 11,  // Rotation smoothing (10 + 1 offset)
       data[27],  // Rotation flick time.
@@ -644,11 +644,12 @@ export class CtrlThumbstick extends CtrlSection {
       Number(this.rot_anticlockwise),
       Number(this.rot_relative_mode),
       Number(this.rot_rws_enabled),
-      this.rot_rws,
+      this.rot_rws & 0xFF,
       this.rot_sens_axis,
       this.rot_smoothing,
       this.rot_flick_time,
       Number(this.rot_keep_value),
+      this.rot_rws >> 8,  // High byte of the RWS.
     ]
   }
 }
