@@ -272,6 +272,29 @@ export class SectionComponent {
     return cls
   }
 
+  // Changes the thumbstick mode. Picking Rotation starts the flick time at
+  // 100 ms and the pixels / 360º at 30000, if they are still at their
+  // defaults. The pixels / 360º and the mouse pixels / second are the same
+  // stored value, so leaving Rotation puts the mouse default back.
+  setThumbstickMode(mode: number | string) {
+    const thumbstick = this.section as CtrlThumbstick
+    const previous = Number(thumbstick.mode)
+    const next = Number(mode)
+    thumbstick.mode = next
+    if (next == ThumbstickMode.ROTATION && previous != ThumbstickMode.ROTATION) {
+      if (thumbstick.rot_flick_time == 0) {
+        thumbstick.rot_flick_time = DEFAULT_ROTATION_FLICK_TIME
+      }
+      if (thumbstick.sens_mouse == DEFAULT_SENS_MOUSE) {
+        thumbstick.sens_mouse = DEFAULT_ROTATION_SENS_MOUSE
+      }
+    } else if (previous == ThumbstickMode.ROTATION && next != ThumbstickMode.ROTATION) {
+      if (thumbstick.sens_mouse == DEFAULT_ROTATION_SENS_MOUSE) {
+        thumbstick.sens_mouse = DEFAULT_SENS_MOUSE
+      }
+    }
+  }
+
   save = async () => {
     await this.webusb.trySetSection(this.profileIndex, this.section)
   }
@@ -286,6 +309,12 @@ export class SectionComponent {
     this.dialogHelp.close()
   }
 }
+
+// Flick time is stored in steps of 5 ms: 20 steps = 100 ms.
+const DEFAULT_ROTATION_FLICK_TIME = 20
+// Pixels / 360º and mouse pixels / second are stored in steps of 100.
+const DEFAULT_SENS_MOUSE = 20  // 2000, what an unset value reads as.
+const DEFAULT_ROTATION_SENS_MOUSE = 300  // 30000.
 
 interface SectionTitles {
   [index: number]: string

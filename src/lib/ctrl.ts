@@ -605,7 +605,7 @@ export class CtrlThumbstick extends CtrlSection {
       data[12] || 100, // Saturation.
       data[13] || 80, // Outer threshold.
       Boolean(data[14]), // Push auto-toggle.
-      data[15] || 20,  // Sens mouse.
+      (data[15] | (data[30] << 8)) || 20,  // Sens mouse (16 bit, high byte in the padding).
       data[16] || 20,  // Sens scroll.
       data[17] || 100,  // Sens Y ratio.
       data[18] <= 128 ? data[18] : data[18]-256,  // Accel (unsigned to signed).
@@ -635,7 +635,7 @@ export class CtrlThumbstick extends CtrlSection {
       this.saturation,
       this.outer_threshold,
       Number(this.push_auto_toggle),
-      this.sens_mouse,
+      this.sens_mouse & 0xFF,
       this.sens_scroll,
       this.sens_xy_ratio,
       this.accel_curve,
@@ -650,6 +650,7 @@ export class CtrlThumbstick extends CtrlSection {
       this.rot_flick_time,
       Number(this.rot_keep_value),
       this.rot_rws >> 8,  // High byte of the RWS.
+      this.sens_mouse >> 8,  // High byte of the mouse sensitivity.
     ]
   }
 }
