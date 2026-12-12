@@ -277,34 +277,38 @@
     </div>
 
     <div class='sinput'>
-        <div class='header'>
-            <span class='badge'>SINPUT</span>
-            <span class='hint'>Extra SDL gamepad buttons. Only sent in SInput mode, other modes ignore them.</span>
+        <div class='brand'>
+            <span class='pulse'></span>
+            <span class='name'>SINPUT</span>
         </div>
-        <div class='groups'>
-            <div class='group'>
-                <div class='caption'>Left paddles</div>
-                <div class='buttons'>
-                    <div *ngFor='let action of sinputLeftPaddles' class='button' [title]='sinputNames[action]' [ngClass]='pickCls(action)' (click)='pick(action)'>{{action == HID.SINPUT_LEFT_PADDLE_1 ? 1 : 2}}</div>
+
+        <div class='group'>
+            <div class='caption'>Back paddles</div>
+            <div class='row paddles'>
+                <div *ngFor='let p of sinputPaddles' class='key paddle' [ngClass]='[p.side, pickCls(p.action)]' [title]='sinputNames[p.action]' (click)='pick(p.action)'>
+                    <span>{{p.label}}</span>
                 </div>
             </div>
-            <div class='group'>
-                <div class='caption'>Right paddles</div>
-                <div class='buttons'>
-                    <div *ngFor='let action of sinputRightPaddles' class='button' [title]='sinputNames[action]' [ngClass]='pickCls(action)' (click)='pick(action)'>{{action == HID.SINPUT_RIGHT_PADDLE_1 ? 1 : 2}}</div>
+        </div>
+
+        <div class='group'>
+            <div class='caption'>Touchpad</div>
+            <div class='row pad'>
+                <div class='key' [ngClass]='pickCls(HID.SINPUT_TOUCHPAD)' [title]='sinputNames[HID.SINPUT_TOUCHPAD]' (click)='pick(HID.SINPUT_TOUCHPAD)'>
+                    <span class='material'>touch_app</span>Click
+                </div>
+                <div class='key' [ngClass]='pickCls(HID.SINPUT_TOUCHPAD_TOUCH)' [title]='sinputNames[HID.SINPUT_TOUCHPAD_TOUCH]' (click)='pick(HID.SINPUT_TOUCHPAD_TOUCH)'>
+                    <span class='material'>fingerprint</span>Touch
                 </div>
             </div>
-            <div class='group'>
-                <div class='caption'>Touchpad</div>
-                <div class='buttons'>
-                    <div class='button wide' [title]='sinputNames[HID.SINPUT_TOUCHPAD]' [ngClass]='pickCls(HID.SINPUT_TOUCHPAD)' (click)='pick(HID.SINPUT_TOUCHPAD)'><span class='material'>touch_app</span>Click</div>
-                    <div class='button wide' [title]='sinputNames[HID.SINPUT_TOUCHPAD_TOUCH]' [ngClass]='pickCls(HID.SINPUT_TOUCHPAD_TOUCH)' (click)='pick(HID.SINPUT_TOUCHPAD_TOUCH)'><span class='material'>fingerprint</span>Touch</div>
-                </div>
-            </div>
-            <div class='group'>
-                <div class='caption'>Misc</div>
-                <div class='buttons'>
-                    <div *ngFor='let action of sinputMisc; let i = index' class='button' [title]='sinputNames[action]' [ngClass]='pickCls(action)' (click)='pick(action)'>{{i + 1}}</div>
+        </div>
+
+        <div class='group'>
+            <div class='caption'>Misc</div>
+            <div class='row'>
+                <div *ngFor='let m of sinputMisc' class='key misc' [ngClass]='pickCls(m.action)' [title]='sinputNames[m.action]' (click)='pick(m.action)'>
+                    <b>{{m.label}}</b>
+                    <i>{{m.note}}</i>
                 </div>
             </div>
         </div>

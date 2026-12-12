@@ -277,10 +277,10 @@ export enum HID {
 
 // Short labels for the SInput actions, used on chips and picker keys.
 export const SINPUT_LABELS: {[action: number]: string} = {
-  [HID.SINPUT_LEFT_PADDLE_1]: 'LP1',
-  [HID.SINPUT_RIGHT_PADDLE_1]: 'RP1',
-  [HID.SINPUT_LEFT_PADDLE_2]: 'LP2',
-  [HID.SINPUT_RIGHT_PADDLE_2]: 'RP2',
+  [HID.SINPUT_LEFT_PADDLE_1]: 'L4',
+  [HID.SINPUT_RIGHT_PADDLE_1]: 'R4',
+  [HID.SINPUT_LEFT_PADDLE_2]: 'L5',
+  [HID.SINPUT_RIGHT_PADDLE_2]: 'R5',
   [HID.SINPUT_TOUCHPAD]: 'TPad',
   [HID.SINPUT_TOUCHPAD_TOUCH]: 'TPadTouch',
   [HID.SINPUT_MISC_1]: 'Misc1',
@@ -291,10 +291,10 @@ export const SINPUT_LABELS: {[action: number]: string} = {
 
 // SDL gamepad button names for the SInput actions, used in tooltips.
 export const SINPUT_NAMES: {[action: number]: string} = {
-  [HID.SINPUT_LEFT_PADDLE_1]: 'Left Paddle 1',
-  [HID.SINPUT_RIGHT_PADDLE_1]: 'Right Paddle 1',
-  [HID.SINPUT_LEFT_PADDLE_2]: 'Left Paddle 2',
-  [HID.SINPUT_RIGHT_PADDLE_2]: 'Right Paddle 2',
+  [HID.SINPUT_LEFT_PADDLE_1]: 'Left Paddle 1 (L4)',
+  [HID.SINPUT_RIGHT_PADDLE_1]: 'Right Paddle 1 (R4)',
+  [HID.SINPUT_LEFT_PADDLE_2]: 'Left Paddle 2 (L5)',
+  [HID.SINPUT_RIGHT_PADDLE_2]: 'Right Paddle 2 (R5)',
   [HID.SINPUT_TOUCHPAD]: 'Touchpad click',
   [HID.SINPUT_TOUCHPAD_TOUCH]: 'Touchpad touch',
   [HID.SINPUT_MISC_1]: 'Misc 1',

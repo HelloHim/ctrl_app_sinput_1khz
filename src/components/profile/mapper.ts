@@ -31,9 +31,22 @@ export class MapperComponent {
   pickerTune = 0
   HID = HID
   sinputNames = SINPUT_NAMES
-  sinputLeftPaddles = [HID.SINPUT_LEFT_PADDLE_1, HID.SINPUT_LEFT_PADDLE_2]
-  sinputRightPaddles = [HID.SINPUT_RIGHT_PADDLE_1, HID.SINPUT_RIGHT_PADDLE_2]
-  sinputMisc = [HID.SINPUT_MISC_1, HID.SINPUT_MISC_2, HID.SINPUT_MISC_3, HID.SINPUT_MISC_4]
+  // Paddle names follow the Steam Controller grips (L4, L5, R4, R5).
+  sinputPaddles = [
+    {action: HID.SINPUT_LEFT_PADDLE_1, label: 'L4', side: 'left'},
+    {action: HID.SINPUT_LEFT_PADDLE_2, label: 'L5', side: 'left'},
+    {action: HID.SINPUT_RIGHT_PADDLE_1, label: 'R4', side: 'right'},
+    {action: HID.SINPUT_RIGHT_PADDLE_2, label: 'R5', side: 'right'},
+  ]
+  // The note is what each button usually is on a Steam Controller, from
+  // SDL's mapping for it (SDL pull request 15601). Misc 1 is also the
+  // share, capture or mic button on other controllers.
+  sinputMisc = [
+    {action: HID.SINPUT_MISC_1, label: '1', note: 'QAM / Share'},
+    {action: HID.SINPUT_MISC_2, label: '2', note: 'R-pad click'},
+    {action: HID.SINPUT_MISC_3, label: '3', note: 'L-stick touch'},
+    {action: HID.SINPUT_MISC_4, label: '4', note: 'R-stick touch'},
+  ]
 
   constructor() {}
 
