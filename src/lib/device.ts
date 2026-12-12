@@ -30,6 +30,8 @@ import {
 const ADDR_IN = 3
 const ADDR_OUT = 4
 const TIMEOUT = 500
+// Ask again if a section has not been answered after this long.
+const SECTION_RESEND = 150
 
 const FETCH_GENERIC_MAX_ATTEMPTS = 5
 const FETCH_STATUS_MAX_ATTEMPTS = 10
@@ -51,6 +53,8 @@ export class Device {
   pendingStatus?: AsyncSubject<CtrlStatusShare>
   pendingConfig?: AsyncSubject<CtrlConfigShare>
   pendingProfile?: AsyncSubject<CtrlSection>
+  // Which section a pending read is waiting for. Unset for writes.
+  pendingProfileExpect?: {profileIndex: number, sectionIndex: SectionIndex}
   profiles: Profiles
   tunes: Tunes
 
@@ -119,7 +123,13 @@ export class Device {
         }
       }
       if (ctrl instanceof CtrlSection) {
-        if (this.pendingProfile) {
+        // A late answer to an earlier read must not be taken for this one.
+        const expect = this.pendingProfileExpect
+        const unexpected = expect && (
+          ctrl.profileIndex !== expect.profileIndex ||
+          ctrl.sectionIndex !== expect.sectionIndex
+        )
+        if (this.pendingProfile && !unexpected) {
           this.pendingProfile.next(ctrl as CtrlSection)
           this.pendingProfile.complete()
           this.pendingProfile = undefined
@@ -309,11 +319,19 @@ export class Device {
     await this.waitUntilReady()
     this.isBusy = true
     this.pendingProfile = new AsyncSubject()
+    const expect = {profileIndex, sectionIndex}
+    this.pendingProfileExpect = expect
     const ctrlOut = new CtrlProfileGet(profileIndex, sectionIndex)
     await this.send(ctrlOut).catch((error) => {
       this.isBusy = false
+      this.pendingProfileExpect = undefined
       throw error
     })
+    // Reads are safe to repeat, so ask again soon if the answer is missing,
+    // rather than waiting for the whole timeout.
+    const resend = setInterval(() => {
+      this.send(ctrlOut).catch(() => {})
+    }, SECTION_RESEND)
     const responsePromise: Promise<CtrlSection> = new Promise((resolve, reject) => {
       this.pendingProfile?.subscribe({
         next: (ctrlIn) => {
@@ -324,6 +342,8 @@ export class Device {
     const timeoutMessage = `Timeout in getSection ${SectionIndex[sectionIndex]}`
     const timeout = timeoutPromise(TIMEOUT, timeoutMessage) as Promise<CtrlSection>
     return Promise.race([responsePromise, timeout]).finally(() => {
+      clearInterval(resend)
+      if (this.pendingProfileExpect === expect) this.pendingProfileExpect = undefined
       this.isBusy = false
     })
   }
@@ -332,6 +352,7 @@ export class Device {
     profileIndex: number,
     section: CtrlSection,
   ) {
+    this.pendingProfileExpect = undefined
     this.pendingProfile = new AsyncSubject()
     const ctrlOut = new CtrlProfileSet(profileIndex, section.sectionIndex, section.payload())
     await this.send(ctrlOut)
