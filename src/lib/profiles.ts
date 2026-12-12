@@ -51,6 +51,15 @@ export class Profiles {
   }
 
   async fetchProfile(profileIndex: number, strict: boolean) {
+    const start = performance.now()
+    await this.fetchProfileSections(profileIndex, strict)
+    // Each section is one request to the controller, so this time is mostly
+    // the controller's response latency.
+    const ms = Math.round(performance.now() - start)
+    console.info(`Profile ${profileIndex} loaded in ${ms} ms`)
+  }
+
+  async fetchProfileSections(profileIndex: number, strict: boolean) {
     const profile = this.profiles[profileIndex]
     // Replace internal meta properties instead of the whole object, so Angular
     // reference to the object is not lost. (Profile name is special because is
