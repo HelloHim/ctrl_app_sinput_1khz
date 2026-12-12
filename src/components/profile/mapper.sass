@@ -140,7 +140,7 @@
             border-radius: 6px
 
     .sinput
-        $key: 44px
+        $key: 48px
         display: flex
         align-items: flex-end
         justify-content: space-between
@@ -206,6 +206,18 @@
             .material
                 font-size: 20px
                 font-variation-settings: 'wght' 300, 'opsz' 20, 'FILL' 0
+        // Small note under a key, for what it is called in SDL.
+        .key i
+            font-style: normal
+            font-size: 8px
+            font-weight: bold
+            letter-spacing: 0.2px
+            text-transform: uppercase
+            color: hsl(0deg, 0%, 50%)
+        .top
+            display: flex
+            align-items: center
+            gap: 5px
         // Paddles lean outwards like the grips of a real controller.
         .paddle
             min-width: 36px
@@ -230,7 +242,9 @@
         .pad
             gap: 0
             .key
-                min-width: 78px
+                flex-direction: column
+                gap: 1px
+                min-width: 84px
                 border-radius: 0
                 &:first-child
                     border-radius: 12px 0 0 12px
@@ -245,13 +259,6 @@
             b
                 font-size: 15px
                 line-height: 1.1
-            i
-                font-style: normal
-                font-size: 8px
-                font-weight: bold
-                letter-spacing: 0.2px
-                text-transform: uppercase
-                color: hsl(0deg, 0%, 50%)
         // Bound keys are always the SInput colour, whatever the press type.
         .key.pressBG, .key.holdBG, .key.doubleBG, .key.analogBG
             background-color: $sinput !important

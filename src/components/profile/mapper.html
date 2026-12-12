@@ -295,10 +295,12 @@
             <div class='caption'>Touchpad</div>
             <div class='row pad'>
                 <div class='key' [ngClass]='pickCls(HID.SINPUT_TOUCHPAD)' [title]='sinputNames[HID.SINPUT_TOUCHPAD]' (click)='pick(HID.SINPUT_TOUCHPAD)'>
-                    <span class='material'>touch_app</span>Click
+                    <span class='top'><span class='material'>touch_app</span>Click</span>
+                    <i>Touchpad</i>
                 </div>
                 <div class='key' [ngClass]='pickCls(HID.SINPUT_TOUCHPAD_TOUCH)' [title]='sinputNames[HID.SINPUT_TOUCHPAD_TOUCH]' (click)='pick(HID.SINPUT_TOUCHPAD_TOUCH)'>
-                    <span class='material'>fingerprint</span>Touch
+                    <span class='top'><span class='material'>fingerprint</span>Touch</span>
+                    <i>Misc 5</i>
                 </div>
             </div>
         </div>
