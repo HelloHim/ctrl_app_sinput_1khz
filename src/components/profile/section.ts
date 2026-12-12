@@ -13,7 +13,7 @@ import { CtrlSection, CtrlSectionMeta, CtrlButton, CtrlRotary, ConfigIndex } fro
 import { CtrlThumbstick, CtrlGyro, CtrlGyroAxis, CtrlHome } from 'lib/ctrl'
 import { SectionIndex, sectionIsAnalog } from 'lib/ctrl'
 import { ThumbstickMode, GyroMode } from 'lib/ctrl'
-import { HID, isAxis, isMouseAxis, isScrollAxis, isGamepadAxis } from 'lib/hid'
+import { HID, isAxis, isMouseAxis, isScrollAxis, isGamepadAxis, isSinputAction } from 'lib/hid'
 import { PinV0, PinV1 } from 'lib/pin'
 import { delay } from 'lib/delay'
 import { plotCircle, plotRamp, plotRotation } from 'lib/plot'
@@ -266,6 +266,7 @@ export class SectionComponent {
     if (this.analog && sectionIsAnalog(this.section.sectionIndex) && isAxis(action)) {
       cls += ' analog'
     }
+    if (isSinputAction(action)) cls += ' sinput'
     return cls
   }
 
