@@ -2,7 +2,7 @@
 // Copyright (C) 2023, Input Labs Oy.
 
 import { CtrlSectionMeta, CtrlButton, CtrlRotary, CtrlThumbstick, ButtonMode } from 'lib/ctrl'
-import { SectionIndex, CtrlGyro, CtrlGyroAxis, CtrlHome } from 'lib/ctrl'
+import { SectionIndex, CtrlGyro, CtrlGyroAxis, CtrlHome, CtrlRotarySettings } from 'lib/ctrl'
 import { ActionGroup } from 'lib/actions'
 import { HID } from 'lib/hid'
 
@@ -63,6 +63,7 @@ export class Profile {
     // Rotary.
     public rotaryUp: CtrlRotary = new CtrlRotary(0, 0),
     public rotaryDown: CtrlRotary = new CtrlRotary(0, 0),
+    public settingsRotary: CtrlRotarySettings = new CtrlRotarySettings(0, SectionIndex.ROTARY_SETTINGS, false),
     // Gyro.
     public settingsGyro: CtrlGyro = new CtrlGyro(0, 0, 0, 0),
     public gyroX: CtrlGyroAxis = CtrlGyroAxis.default(),

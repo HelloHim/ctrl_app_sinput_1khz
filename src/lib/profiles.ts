@@ -3,7 +3,7 @@
 
 /// <reference types="w3c-web-usb" />
 
-import { MessageType, SectionIndex, CtrlGyro, CtrlGyroAxis } from 'lib/ctrl'
+import { MessageType, SectionIndex, CtrlGyro, CtrlGyroAxis, CtrlRotarySettings } from 'lib/ctrl'
 import { Device } from 'lib/device'
 import { Profile } from 'lib/profile'
 import {
@@ -116,6 +116,7 @@ export class Profiles {
     const rotaryDown = await this.device.tryGetSection(profileIndex, SectionIndex.ROTARY_DOWN) as CtrlRotary
     profile.rotaryUp = rotaryUp
     profile.rotaryDown = rotaryDown
+    profile.settingsRotary = await this.device.tryGetSection(profileIndex, SectionIndex.ROTARY_SETTINGS) as CtrlRotarySettings
     // Thumbstick mode.
     const lStick = await this.device.tryGetSection(profileIndex, SectionIndex.LSTICK_SETTINGS) as CtrlThumbstick
     const rStick = await this.device.tryGetSection(profileIndex, SectionIndex.RSTICK_SETTINGS) as CtrlThumbstick

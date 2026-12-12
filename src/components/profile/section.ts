@@ -10,7 +10,7 @@ import { MapperComponent } from 'components/profile/mapper'
 import { WebusbService } from 'services/webusb'
 import { Profile } from 'lib/profile'
 import { CtrlSection, CtrlSectionMeta, CtrlButton, CtrlRotary, ConfigIndex } from 'lib/ctrl'
-import { CtrlThumbstick, CtrlGyro, CtrlGyroAxis, CtrlHome } from 'lib/ctrl'
+import { CtrlThumbstick, CtrlGyro, CtrlGyroAxis, CtrlHome, CtrlRotarySettings } from 'lib/ctrl'
 import { SectionIndex, sectionIsAnalog } from 'lib/ctrl'
 import { ThumbstickMode, GyroMode } from 'lib/ctrl'
 import { HID, isAxis, isMouseAxis, isScrollAxis, isGamepadAxis, isSinputAction } from 'lib/hid'
@@ -73,6 +73,7 @@ export class SectionComponent {
   sectionIsButton = () => this.section instanceof CtrlButton && !(this.section instanceof CtrlHome)
   sectionIsHome = () => this.section instanceof CtrlHome
   sectionIsRotary = () => this.section instanceof CtrlRotary
+  sectionIsRotarySettings = () => this.section instanceof CtrlRotarySettings
   sectionIsThumbstick = () => this.section instanceof CtrlThumbstick
   sectionIsGyro = () => this.section instanceof CtrlGyro
   sectionIsGyroAxis = () => this.section instanceof CtrlGyroAxis
@@ -80,6 +81,7 @@ export class SectionComponent {
   getSectionAsMeta = () => this.section as CtrlSectionMeta
   getSectionAsButton = () => this.section as CtrlButton
   getSectionAsRotary = () => this.section as CtrlRotary
+  getSectionAsRotarySettings = () => this.section as CtrlRotarySettings
   getSectionAsThumbstick = () => this.section as CtrlThumbstick
   getSectionAsGyro = () => this.section as CtrlGyro
   getSectionAsGyroAxis = () => this.section as CtrlGyroAxis
@@ -332,6 +334,7 @@ const sectionTitles: SectionTitles = {
   [SectionIndex.RSTICK_PUSH]:      'RStick Push',
   [SectionIndex.ROTARY_UP]:        'Rotary up',
   [SectionIndex.ROTARY_DOWN]:      'Rotary down',
+  [SectionIndex.ROTARY_SETTINGS]:  'Scroll wheel settings',
   [SectionIndex.GYRO_SETTINGS]:    'Gyro settings',
   [SectionIndex.GYRO_X]:           'Gyro Axis X',
   [SectionIndex.GYRO_Y]:           'Gyro Axis Y',

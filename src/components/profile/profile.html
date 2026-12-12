@@ -60,6 +60,19 @@ Copyright (C) 2023, Input Labs Oy.
             &nbsp;
         </div>
 
+        <!-- SCROLL WHEEL FRAME (the other settings boxes are in the template image) -->
+        <div class='frame' style='grid-area: 18 / 16 / 22 / 19'></div>
+
+        <!-- SCROLL WHEEL SETTINGS -->
+        <div
+            class='section settings'
+            style='grid-area: 18 / 18 / 20 / 18'
+            [ngClass]="selected.sectionIndex == SectionIndex.ROTARY_SETTINGS ? 'selected' : ''"
+            (click)='setSelected(getProfile().settingsRotary)'
+            >
+            &nbsp;
+        </div>
+
         <!-- GYRO -->
         <div
             class='section settings'

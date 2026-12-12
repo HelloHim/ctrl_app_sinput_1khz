@@ -595,6 +595,37 @@ Copyright (C) 2023, Input Labs Oy.
     </ng-container>
 </div>
 
+<!-- ROTARY SETTINGS -->
+<div *ngIf='sectionIsRotarySettings() && getSectionAsRotarySettings() as rotarySettings'>
+    <h2>{{getSectionTitle()}}</h2>
+    <div class='block'>
+        <div class='subtitle'>
+            Extras:
+            <div class='material' (click)='showDialogHelp("rotary-cooldown")'>live_help</div>
+        </div>
+        <div class='island'>
+            <div class='iconaction'>
+                <span class='name'>Cooldown (200 ms)</span>
+                <span class='material' (click)='rotarySettings.cooldown=!rotarySettings.cooldown; save()'>
+                    {{rotarySettings.cooldown ? 'check_box' : 'check_box_outline_blank'}}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- HELP SCROLL WHEEL -->
+<ng-container>
+    <dialog id='dialog-help-rotary-cooldown'>
+        <h3>Scroll wheel cooldown</h3>
+        <p>One flick of the wheel sends several steps, and some games act on every one, so a single flick can switch through several weapons.</p>
+        <p>With the cooldown on, the first step counts and steps in the next 200 ms are ignored, so a flick acts once.</p>
+        <div class='buttons'>
+            <button (click)='hideDialogHelp()'>Makes sense</button>
+        </div>
+    </dialog>
+</ng-container>
+
 <!-- GYRO -->
 <div *ngIf='sectionIsGyro() && getSectionAsGyro() as gyro'>
     <h2>{{getSectionTitle()}}</h2>

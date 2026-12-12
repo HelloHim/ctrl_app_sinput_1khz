@@ -108,6 +108,7 @@ export enum SectionIndex {
   MACRO_3,
   MACRO_4,
   TOUCH = 62,
+  ROTARY_SETTINGS = 63,
   HOME = 100,
 }
 
@@ -167,6 +168,10 @@ export function sectionIsThumbtickDirection(section: SectionIndex) {
 
 export function sectionIsThumbtickButton(section: SectionIndex) {
   return sectionIsThumbtickDirection(section) || section == SectionIndex.LSTICK_PUSH
+}
+
+export function sectionIsRotarySettings(section: SectionIndex) {
+  return section == SectionIndex.ROTARY_SETTINGS
 }
 
 export function sectionIsGyro(section: SectionIndex) {
@@ -230,6 +235,7 @@ export class Ctrl {
       const section = data[5]
       if (sectionIsMeta(section)) return CtrlSectionMeta.decode(buffer)
       else if (sectionIsRotary(section)) return CtrlRotary.decode(buffer)
+      else if (sectionIsRotarySettings(section)) return CtrlRotarySettings.decode(buffer)
       else if (sectionIsThumbtick(section)) return CtrlThumbstick.decode(buffer)
       else if (sectionIsGyro(section)) return CtrlGyro.decode(buffer)
       else if (sectionIsGyroAxis(section)) return CtrlGyroAxis.decode(buffer)
@@ -643,6 +649,33 @@ export class CtrlThumbstick extends CtrlSection {
       this.rot_smoothing,
       this.rot_flick_time,
       Number(this.rot_keep_value),
+    ]
+  }
+}
+
+export class CtrlRotarySettings extends CtrlSection {
+  constructor(
+    public override profileIndex: number,
+    public override sectionIndex: SectionIndex,
+    public cooldown: boolean,
+  ) {
+    super(1, DeviceId.ALPAKKA, MessageType.SECTION_SHARE)
+  }
+
+  static override decode(buffer: Uint8Array) {
+    const data = Array.from(buffer)
+    return new CtrlRotarySettings(
+      data[4],  // ProfileIndex.
+      data[5],  // SectionIndex.
+      !!data[6],  // Cooldown.
+    )
+  }
+
+  override payload() {
+    return [
+      this.profileIndex,
+      this.sectionIndex,
+      Number(this.cooldown),
     ]
   }
 }
