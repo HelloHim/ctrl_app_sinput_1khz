@@ -272,6 +272,7 @@ export enum HID {
   SINPUT_MISC_2,
   SINPUT_MISC_3,
   SINPUT_MISC_4,
+  SINPUT_TOUCHPAD_TOUCH,
 }
 
 // Short labels for the SInput actions, used on chips and picker keys.
@@ -281,6 +282,7 @@ export const SINPUT_LABELS: {[action: number]: string} = {
   [HID.SINPUT_LEFT_PADDLE_2]: 'LP2',
   [HID.SINPUT_RIGHT_PADDLE_2]: 'RP2',
   [HID.SINPUT_TOUCHPAD]: 'TPad',
+  [HID.SINPUT_TOUCHPAD_TOUCH]: 'TPadTouch',
   [HID.SINPUT_MISC_1]: 'Misc1',
   [HID.SINPUT_MISC_2]: 'Misc2',
   [HID.SINPUT_MISC_3]: 'Misc3',
@@ -294,6 +296,7 @@ export const SINPUT_NAMES: {[action: number]: string} = {
   [HID.SINPUT_LEFT_PADDLE_2]: 'Left Paddle 2',
   [HID.SINPUT_RIGHT_PADDLE_2]: 'Right Paddle 2',
   [HID.SINPUT_TOUCHPAD]: 'Touchpad click',
+  [HID.SINPUT_TOUCHPAD_TOUCH]: 'Touchpad touch',
   [HID.SINPUT_MISC_1]: 'Misc 1',
   [HID.SINPUT_MISC_2]: 'Misc 2',
   [HID.SINPUT_MISC_3]: 'Misc 3',
@@ -301,7 +304,7 @@ export const SINPUT_NAMES: {[action: number]: string} = {
 }
 
 export function isSinputAction(action: HID) {
-  return action >= HID.SINPUT_LEFT_PADDLE_1 && action <= HID.SINPUT_MISC_4
+  return action >= HID.SINPUT_LEFT_PADDLE_1 && action <= HID.SINPUT_TOUCHPAD_TOUCH
 }
 
 export function isMouseAxis(action: HID) {
