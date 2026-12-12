@@ -100,6 +100,9 @@ export class ProfileComponent {
     let cls = ''
     if (sectionIsHome(sectionIndex)) cls += ' centered'
     // if (sectionIsGyroAxis(sectionIndex)) cls += ' centered'
+    // Gyro axis notes are longer than they were ("Mouse Pitch"). Keep both
+    // directions on one line instead of wrapping.
+    if (sectionIsGyroAxis(sectionIndex)) cls += ' nowrap'
     return cls
   }
 

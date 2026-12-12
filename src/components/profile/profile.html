@@ -82,6 +82,16 @@ Copyright (C) 2023, Input Labs Oy.
             >
             &nbsp;
         </div>
+
+        <!-- SINPUT GYRO INDICATOR (bottom right of the gyro box) -->
+        <div
+            *ngIf='getProfile().settingsGyro.sinputGyro'
+            class='sinput-indicator thin'
+            style='grid-area: 22 / 12 / 23 / 15'
+            >
+            <span class='material'>sensors</span>
+            SInput
+        </div>
     </div>
 </div>
 

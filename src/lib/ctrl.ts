@@ -688,6 +688,8 @@ export class CtrlGyro extends CtrlSection {
     public override sectionIndex: SectionIndex,
     public mode: GyroMode,
     public engage: number,
+    public sinputGyro: boolean = true,
+    public sinputFollow: boolean = false,
   ) {
     super(1, DeviceId.ALPAKKA, MessageType.SECTION_SHARE)
   }
@@ -699,6 +701,8 @@ export class CtrlGyro extends CtrlSection {
       data[5],  // SectionIndex.
       data[6],  // Gyro mode.
       data[7],  // Engage button.
+      !data[8],  // SInput gyro (stored as disabled, so zero means on).
+      Boolean(data[9]),  // SInput gyro follows the gyro mode.
     )
   }
 
@@ -708,6 +712,8 @@ export class CtrlGyro extends CtrlSection {
       this.sectionIndex,
       Number(this.mode),
       Number(this.engage),
+      Number(!this.sinputGyro),
+      Number(this.sinputFollow),
     ]
   }
 }

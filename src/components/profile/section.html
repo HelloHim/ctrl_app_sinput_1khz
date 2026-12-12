@@ -643,6 +643,19 @@ Copyright (C) 2023, Input Labs Oy.
 <div *ngIf='sectionIsGyro() && getSectionAsGyro() as gyro'>
     <h2>{{getSectionTitle()}}</h2>
     <div class='block'>
+        <div class='subtitle'>Quick apply:</div>
+        <div class='quickapply'>
+            <div
+                *ngFor='let preset of getGyroQuickApplyPresets()'
+                [class.clear]="preset.label == 'Clear'"
+                (click)='quickApplyGyro(preset)'
+                >
+                <span class='material'>{{preset.icon}}</span>
+                {{preset.label}}
+            </div>
+        </div>
+    </div>
+    <div class='block'>
         <div class='subtitle'>Mode:</div>
         <div class='select'>
             <select
@@ -690,7 +703,42 @@ Copyright (C) 2023, Input Labs Oy.
             </select>
         </div>
     </div>
+    <div class='block'>
+        <div class='subtitle'>
+            SInput gyro:
+            <div class='material' (click)='showDialogHelp("sinput-gyro")'>live_help</div>
+        </div>
+        <div class='island'>
+            <div class='iconaction'>
+                <span class='name'>Enabled</span>
+                <span class='material' [class.sinput]='gyro.sinputGyro' (click)='gyro.sinputGyro=!gyro.sinputGyro; save()'>
+                    {{gyro.sinputGyro ? 'check_box' : 'check_box_outline_blank'}}
+                </span>
+            </div>
+            <div class='iconaction' *ngIf='gyro.sinputGyro && gyro.mode != GyroMode.AXIS_ABSOLUTE'>
+                <span class='name'>Follow gyro mode</span>
+                <span class='material' [class.sinput]='gyro.sinputFollow' (click)='gyro.sinputFollow=!gyro.sinputFollow; save()'>
+                    {{gyro.sinputFollow ? 'check_box' : 'check_box_outline_blank'}}
+                </span>
+            </div>
+        </div>
+    </div>
 </div>
+
+<!-- HELP SINPUT GYRO -->
+<ng-container>
+    <dialog id='dialog-help-sinput-gyro'>
+        <h3>SInput gyro</h3>
+        <p>Sends gyro data through the SInput connection, so remappers such as Steam Input can use it.</p>
+        <p>This is separate from the mouse gyro, which moves the cursor from the controller itself.</p>
+        <p>Turn this off if you use the mouse gyro. Running both can lower the polling rate.</p>
+        <hr>
+        <p><b>Follow gyro mode</b> only sends SInput gyro when the gyro mode above has gyro active.</p>
+        <div class='buttons'>
+            <button (click)='hideDialogHelp()'>Makes sense</button>
+        </div>
+    </dialog>
+</ng-container>
 
 <!-- GYRO AXIS -->
 <div *ngIf='sectionIsGyroAxis() && getSectionAsGyroAxis() as gyroAxis'>

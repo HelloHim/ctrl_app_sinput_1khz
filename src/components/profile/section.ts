@@ -326,6 +326,31 @@ export class SectionComponent {
     }
   }
 
+  getGyroQuickApplyPresets = () => GYRO_QUICK_APPLY
+
+  // Binds or unbinds the gyro axes to the mouse. Yaw and roll both move the
+  // mouse horizontally and pitch moves it vertically. The gyro mode is not
+  // touched.
+  async quickApplyGyro(preset: GyroQuickApply) {
+    const profile = this.profiles.getProfile(this.profileIndex) as Profile
+    const axes = [profile.gyroX, profile.gyroY, profile.gyroZ]
+    for (let i = 0; i < axes.length; i++) {
+      const axis = axes[i]
+      if (preset.axes[i] == 'mouse') {
+        const mouse = GYRO_AXIS_MOUSE[i]
+        axis.actions = [
+          new ActionGroup([mouse.negative, 0, 0, 0]),
+          new ActionGroup([mouse.positive, 0, 0, 0]),
+        ]
+        axis.labels = ['', mouse.label]
+      } else {
+        axis.actions = [ActionGroup.empty(4), ActionGroup.empty(4)]
+        axis.labels = ['', '']
+      }
+      await this.webusb.trySetSection(this.profileIndex, axis)
+    }
+  }
+
   save = async () => {
     await this.webusb.trySetSection(this.profileIndex, this.section)
   }
@@ -397,6 +422,27 @@ const QUICK_APPLY_RIGHT: QuickApply[] = [
     mode: ThumbstickMode.OFF,
     actions: [HID.KEY_NONE, HID.KEY_NONE, HID.KEY_NONE, HID.KEY_NONE],
   },
+]
+
+// Gyro quick apply presets: what each axis (x yaw, y pitch, z roll) does.
+// Pitch is always bound to the mouse, except by Clear.
+type GyroAxisPreset = 'mouse' | 'none'
+interface GyroQuickApply {
+  label: string
+  icon: string
+  axes: GyroAxisPreset[]
+}
+const GYRO_QUICK_APPLY: GyroQuickApply[] = [
+  { label: 'Yaw', icon: 'explore', axes: ['mouse', 'mouse', 'none'] },
+  { label: 'Roll', icon: 'screen_rotation', axes: ['none', 'mouse', 'mouse'] },
+  { label: 'Local', icon: 'public', axes: ['mouse', 'mouse', 'mouse'] },
+  { label: 'Clear', icon: 'backspace', axes: ['none', 'none', 'none'] },
+]
+// Mouse actions (negative, positive) and label of each gyro axis.
+const GYRO_AXIS_MOUSE = [
+  { negative: HID.MOUSE_X_NEG, positive: HID.MOUSE_X, label: 'Mouse Yaw' },
+  { negative: HID.MOUSE_Y_NEG, positive: HID.MOUSE_Y, label: 'Mouse Pitch' },
+  { negative: HID.MOUSE_X_NEG, positive: HID.MOUSE_X, label: 'Mouse Roll' },
 ]
 
 // Flick time is stored in steps of 5 ms: 20 steps = 100 ms.
