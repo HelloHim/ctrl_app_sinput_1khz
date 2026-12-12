@@ -585,6 +585,8 @@ export class CtrlThumbstick extends CtrlSection {
     public rot_smoothing: number,
     public rot_flick_time: number,
     public rot_keep_value: boolean,
+    public deadzone_axial: boolean,
+    public deadzone_y: number,
   ) {
     super(1, DeviceId.ALPAKKA, MessageType.SECTION_SHARE)
   }
@@ -619,6 +621,8 @@ export class CtrlThumbstick extends CtrlSection {
       data[26] || 11,  // Rotation smoothing (10 + 1 offset)
       data[27],  // Rotation flick time.
       Boolean(data[28]),  // Rotation keep value.
+      Boolean(data[31]),  // Per axis deadzone (high bytes of RWS and mouse sens in between).
+      data[32],  // Deadzone of the Y axis (the X axis is the normal deadzone).
     )
   }
 
@@ -651,6 +655,8 @@ export class CtrlThumbstick extends CtrlSection {
       Number(this.rot_keep_value),
       this.rot_rws >> 8,  // High byte of the RWS.
       this.sens_mouse >> 8,  // High byte of the mouse sensitivity.
+      Number(this.deadzone_axial),
+      this.deadzone_y,
     ]
   }
 }

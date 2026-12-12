@@ -212,6 +212,8 @@ export class Profiles {
         0,  // Rotation smoothing.
         0,  // Rotation flick time.
         false,  // Rotation keep value.
+        false,  // Per axis deadzone.
+        0,  // Deadzone of the Y axis.
       )
       sections.push(rStickSection)
     }

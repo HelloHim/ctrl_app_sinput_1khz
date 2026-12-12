@@ -326,6 +326,15 @@ export class SectionComponent {
     }
   }
 
+  // Switches between one deadzone and a deadzone per axis. The X axis uses
+  // the normal deadzone value, so turning it off keeps the X value. Turning
+  // it on starts Y at the same value as X.
+  toggleDeadzoneAxial(thumbstick: CtrlThumbstick) {
+    thumbstick.deadzone_axial = !thumbstick.deadzone_axial
+    if (thumbstick.deadzone_axial) thumbstick.deadzone_y = thumbstick.deadzone
+    this.save()
+  }
+
   getGyroQuickApplyPresets = () => GYRO_QUICK_APPLY
 
   // Binds or unbinds the gyro axes to the mouse. Yaw and roll both move the
