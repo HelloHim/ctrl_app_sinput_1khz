@@ -16,6 +16,7 @@ import { ThumbstickMode, GyroMode } from 'lib/ctrl'
 import { HID, isAxis, isMouseAxis, isScrollAxis, isGamepadAxis, isSinputAction } from 'lib/hid'
 import { PinV0, PinV1 } from 'lib/pin'
 import { delay } from 'lib/delay'
+import { ActionGroup } from 'lib/actions'
 import { plotCircle, plotRamp, plotRotation } from 'lib/plot'
 
 @Component({
@@ -295,6 +296,36 @@ export class SectionComponent {
     }
   }
 
+  getQuickApplyPresets() {
+    const isLeft = this.section.sectionIndex == SectionIndex.LSTICK_SETTINGS
+    return isLeft ? QUICK_APPLY_LEFT : QUICK_APPLY_RIGHT
+  }
+
+  // Sets the mode and replaces what is bound to the four directions of this
+  // stick. Sensitivity, deadzones and the rest of the settings are untouched.
+  async quickApply(preset: QuickApply) {
+    const profile = this.profiles.getProfile(this.profileIndex) as Profile
+    const isLeft = this.section.sectionIndex == SectionIndex.LSTICK_SETTINGS
+    const buttons = profile.thumbstickDirectionButtons(isLeft)
+    this.setThumbstickMode(preset.mode)
+    await this.save()
+    for (let i = 0; i < buttons.length; i++) {
+      const button = buttons[i]
+      button.hold = false
+      button.double = false
+      button.immediate = false
+      button.long = false
+      button.sticky = false
+      button.actions = [
+        new ActionGroup([preset.actions[i], 0, 0, 0]),
+        ActionGroup.empty(4),
+        ActionGroup.empty(4),
+      ]
+      button.labels = ['', '', '']
+      await this.webusb.trySetSection(this.profileIndex, button)
+    }
+  }
+
   save = async () => {
     await this.webusb.trySetSection(this.profileIndex, this.section)
   }
@@ -309,6 +340,64 @@ export class SectionComponent {
     this.dialogHelp.close()
   }
 }
+
+// The app names the vertical gamepad axes the other way round from the
+// firmware (its "LY" is the firmware's "LY_NEG" and vice versa), so Up uses
+// the "LY" and "RY" names here.
+// Quick apply presets: one action per direction, in the order left, right,
+// up, down. Zero leaves the direction empty.
+interface QuickApply {
+  label: string
+  icon: string
+  mode: ThumbstickMode
+  actions: HID[]
+}
+const QUICK_APPLY_LEFT: QuickApply[] = [
+  {
+    label: 'Stick',
+    icon: 'joystick',
+    mode: ThumbstickMode.DIR4,
+    actions: [HID.GAMEPAD_AXIS_LX_NEG, HID.GAMEPAD_AXIS_LX, HID.GAMEPAD_AXIS_LY, HID.GAMEPAD_AXIS_LY_NEG],
+  },
+  {
+    label: 'WASD',
+    icon: 'keyboard',
+    mode: ThumbstickMode.DIR4,
+    actions: [HID.KEY_A, HID.KEY_D, HID.KEY_W, HID.KEY_S],
+  },
+  {
+    label: 'Clear',
+    icon: 'backspace',
+    mode: ThumbstickMode.OFF,
+    actions: [HID.KEY_NONE, HID.KEY_NONE, HID.KEY_NONE, HID.KEY_NONE],
+  },
+]
+const QUICK_APPLY_RIGHT: QuickApply[] = [
+  {
+    label: 'Stick',
+    icon: 'joystick',
+    mode: ThumbstickMode.DIR4,
+    actions: [HID.GAMEPAD_AXIS_RX_NEG, HID.GAMEPAD_AXIS_RX, HID.GAMEPAD_AXIS_RY, HID.GAMEPAD_AXIS_RY_NEG],
+  },
+  {
+    label: 'Mouse',
+    icon: 'mouse',
+    mode: ThumbstickMode.DIR4,
+    actions: [HID.MOUSE_X_NEG, HID.MOUSE_X, HID.MOUSE_Y_NEG, HID.MOUSE_Y],
+  },
+  {
+    label: 'Flick',
+    icon: '360',
+    mode: ThumbstickMode.ROTATION,
+    actions: [HID.KEY_NONE, HID.KEY_NONE, HID.MOUSE_X, HID.KEY_NONE],
+  },
+  {
+    label: 'Clear',
+    icon: 'backspace',
+    mode: ThumbstickMode.OFF,
+    actions: [HID.KEY_NONE, HID.KEY_NONE, HID.KEY_NONE, HID.KEY_NONE],
+  },
+]
 
 // Flick time is stored in steps of 5 ms: 20 steps = 100 ms.
 const DEFAULT_ROTATION_FLICK_TIME = 20

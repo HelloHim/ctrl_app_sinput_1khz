@@ -44,6 +44,37 @@
         border-radius: 6px
         overflow: hidden
 
+    // Row of one-click presets for the stick directions.
+    .quickapply
+        display: flex
+        background-color: black
+        border-radius: 6px
+        overflow: hidden
+        height: 56px
+        > div
+            flex: 1
+            text-align: center
+            padding-top: 7px
+            font-family: Poppins
+            font-weight: bold
+            font-size: 13px
+            color: hsl(0deg, 0%, 60%)
+            border-right: 1px solid hsl(0deg, 0%, 15%)
+            cursor: pointer
+            user-select: none
+            &:last-child
+                border-right: 0
+            &.clear
+                flex: 0 0 64px
+                color: hsl(0deg, 0%, 45%)
+            &:hover
+                color: black
+                background-color: $green
+            .material
+                display: block
+                font-size: 20px
+                margin-bottom: 1px
+
     .subtitle
         position: relative
         .material

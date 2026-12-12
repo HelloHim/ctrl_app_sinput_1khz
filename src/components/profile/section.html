@@ -167,6 +167,19 @@ Copyright (C) 2023, Input Labs Oy.
 <div *ngIf='sectionIsThumbstick() && getSectionAsThumbstick() as thumbstick'>
     <h2>{{getSectionTitle()}}</h2>
     <div class='block'>
+        <div class='subtitle'>Quick apply:</div>
+        <div class='quickapply'>
+            <div
+                *ngFor='let preset of getQuickApplyPresets()'
+                [class.clear]='preset.mode == ThumbstickMode.OFF'
+                (click)='quickApply(preset)'
+                >
+                <span class='material'>{{preset.icon}}</span>
+                {{preset.label}}
+            </div>
+        </div>
+    </div>
+    <div class='block'>
         <div class='subtitle'>Mode:</div>
         <div class='select'>
             <select

@@ -112,6 +112,13 @@ export class Profile {
     return false
   }
 
+  // Direction buttons of a stick, in the order left, right, up, down.
+  thumbstickDirectionButtons(isLeft: boolean) {
+    return isLeft
+      ? [this.buttonLStickLeft, this.buttonLStickRight, this.buttonLStickUp, this.buttonLStickDown]
+      : [this.buttonRStickLeft, this.buttonRStickRight, this.buttonRStickUp, this.buttonRStickDown]
+  }
+
   thumbstickGetActions(thumbstick: CtrlThumbstick) {
     const isLeft = thumbstick === this.settingsLStick
     return {
