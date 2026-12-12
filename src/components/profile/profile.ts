@@ -296,8 +296,8 @@ const position = [
 
   {section: SectionIndex.ROTARY_UP,        column: '16/18', row: '18/20', cls:'wide'},
   {section: SectionIndex.ROTARY_DOWN,      column: '16/18', row: '20/22', cls:'wide'},
-  {section: SectionIndex.GYRO_X,           column: '6/13',  row: '17/19', cls:'thin'},
-  {section: SectionIndex.GYRO_Y,           column: '6/13',  row: '19/21', cls:'thin'},
-  {section: SectionIndex.GYRO_Z,           column: '6/13',  row: '21/23', cls:'thin'},
+  {section: SectionIndex.GYRO_X,           column: '6/14',  row: '17/19', cls:'thin'},
+  {section: SectionIndex.GYRO_Y,           column: '6/14',  row: '19/21', cls:'thin'},
+  {section: SectionIndex.GYRO_Z,           column: '6/14',  row: '21/23', cls:'thin'},
   {section: SectionIndex.HOME,             column: '6/13',  row: 11, cls: 'thin'},
 ]
