@@ -103,3 +103,27 @@ export function formatPrecise(precise: number) {
 export function formatRatio(ratio: number) {
   return (ratio / 100).toFixed(2)
 }
+
+// Counts per 360 degrees of a mouse sensitivity preset, from the values of the
+// firmware: the coarse byte of each preset first (value x 10), and from index 5
+// the fine value of each preset (counts / 10, 16 bit). The firmware that does
+// not know the fine value leaves it at zero.
+export function countsFromConfigValues(values: number[], index: number) {
+  const fine = ((values[5 + index * 2] || 0) << 8) | (values[6 + index * 2] || 0)
+  if (fine > 0) return roundCounts(fine * 10)
+  return coarseToCounts(values[index] || 0)
+}
+
+// Thumbstick mouse sensitivity in degrees per second, which the firmware turns
+// into pixels per second with the dots per 360 of the active preset.
+export const STICK_DEGREES_MIN = 10
+export const STICK_DEGREES_MAX = 6400
+
+export function pixelsFromDegrees(degrees: number, counts: number) {
+  return Math.round(degrees * counts / 360)
+}
+
+export function degreesFromPixels(pixels: number, counts: number) {
+  const degrees = Math.round(pixels * 360 / counts / 10) * 10
+  return Math.min(Math.max(degrees, STICK_DEGREES_MIN), STICK_DEGREES_MAX)
+}

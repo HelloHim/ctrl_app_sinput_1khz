@@ -9,7 +9,7 @@ import { InputNumberComponent } from 'components/input_number/input_number'
 import { WebusbService } from 'services/webusb'
 import { ConfigIndex } from 'lib/ctrl'
 import { Device } from 'lib/device'
-import { countsToDpi, countsToCoarse, coarseToCounts, roundCounts } from 'lib/sensitivity'
+import { countsToDpi, countsToCoarse, countsFromConfigValues } from 'lib/sensitivity'
 
 interface Modes  {
   [key: string]: Mode
@@ -114,14 +114,8 @@ export class TuneComponent {
     }
   }
 
-  // Counts per 360 degrees of a preset, from the values of the firmware: the
-  // coarse byte of each preset first (value x 10), and from index 5 the fine
-  // value of each preset (counts / 10, 16 bit). The firmware that does not
-  // know the fine value leaves it at zero.
   getCounts(values: number[], index: number) {
-    const fine = ((values[5 + index * 2] || 0) << 8) | (values[6 + index * 2] || 0)
-    if (fine > 0) return roundCounts(fine * 10)
-    return coarseToCounts(values[index] || 0)
+    return countsFromConfigValues(values, index)
   }
 
   getDpi(preset: Preset) {

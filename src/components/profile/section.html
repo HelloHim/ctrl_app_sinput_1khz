@@ -377,20 +377,43 @@ Copyright (C) 2023, Input Labs Oy.
                 Sensitivity as mouse:
                 <div class='material' (click)='showDialogHelp("4dir-sens-mouse")'>live_help</div>
             </div>
-            <div class='island'>
-                <app-input-number *ngIf='!thumbstickHasMouseAxis(thumbstick)'
+            <div class='island' *ngIf='!thumbstickHasMouseAxis(thumbstick) || !mouseCounts'>
+                <app-input-number
                     [disabled]='true'
                     [disabledMessage]="'N/A'"
                 />
-                <app-input-number *ngIf='thumbstickHasMouseAxis(thumbstick)'
-                    [value]='thumbstick.sens_mouse'
-                    (update)='thumbstick.sens_mouse=$event; save()'
-                    [unit]="'pixels / second'"
-                    [min]='100'
-                    [max]='25000'
-                    [step]='100'
-                    [factor]='100'
-                />
+            </div>
+            <div class='sensrows' *ngIf='thumbstickHasMouseAxis(thumbstick) && mouseCounts'>
+                <div class='sensrow' [class.active]='stickEdit=="degrees"' (click)='selectStickEdit("degrees")'>
+                    <div class='caption'>Degrees per second</div>
+                    <app-input-number
+                        *ngIf='stickEdit=="degrees"'
+                        [value]='getStickDegreesRaw(thumbstick)'
+                        (live)='setStickLiveDegrees($event)'
+                        (update)='setStickDegrees(thumbstick, $event)'
+                        [min]='10'
+                        [max]='6400'
+                        [step]='10'
+                        [factor]='10'
+                        [accelerate]='true'
+                    />
+                    <div class='readout' *ngIf='stickEdit!="degrees"'>{{getStickDegreesShown(thumbstick)}}</div>
+                </div>
+                <div class='sensrow' [class.active]='stickEdit=="pixels"' (click)='selectStickEdit("pixels")'>
+                    <div class='caption'>Pixels per second</div>
+                    <app-input-number
+                        *ngIf='stickEdit=="pixels"'
+                        [value]='thumbstick.sens_mouse'
+                        (live)='setStickLivePixels($event)'
+                        (update)='setStickPixels(thumbstick, $event)'
+                        [min]='getStickPixelsBounds(thumbstick).min'
+                        [max]='getStickPixelsBounds(thumbstick).max'
+                        [step]='100'
+                        [factor]='100'
+                        [accelerate]='true'
+                    />
+                    <div class='readout' *ngIf='stickEdit!="pixels"'>{{getStickPixelsShown(thumbstick)}}</div>
+                </div>
             </div>
         </div>
         <div class='block' *ngIf='thumbstick.mode==ThumbstickMode.DIR4'>
@@ -995,7 +1018,9 @@ Copyright (C) 2023, Input Labs Oy.
 
     <dialog id='dialog-help-4dir-sens-mouse'>
         <h3>Sensitivity as mouse</h3>
-        <p>The maximum output in pixels per second (for when the thumbstick is at the edge).</p>
+        <p>How fast the view turns, in degrees per second, when the thumbstick is at the edge.</p>
+        <p>It is worked out with the dots per 360º of Settings → Mouse sensitivity. Set that to your game's dots per 360º first (find it on mouse-sensitivity.com) and this is the real turn speed.</p>
+        <p>What is saved is the pixels per second shown below it, so set this again if you change the dots per 360º later.</p>
         <p>This setting applies only if mouse axis are mapped to the thumbstick.</p>
         <div class='buttons'>
             <button (click)='hideDialogHelp()'>Makes sense</button>

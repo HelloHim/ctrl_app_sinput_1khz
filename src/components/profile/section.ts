@@ -13,6 +13,7 @@ import { CtrlSection, CtrlSectionMeta, CtrlButton, CtrlRotary, ConfigIndex } fro
 import { CtrlThumbstick, CtrlGyro, CtrlGyroAxis, CtrlHome, CtrlRotarySettings } from 'lib/ctrl'
 import { SectionIndex, sectionIsAnalog } from 'lib/ctrl'
 import {
+  countsFromConfigValues, degreesFromPixels, pixelsFromDegrees, STICK_DEGREES_MIN, STICK_DEGREES_MAX,
   Bounds, SENS_MIN, SENS_MAX, RATIO_MIN, RATIO_MAX, preciseFromRatio, ratioFromPrecise,
   preciseBounds, ratioBounds, horizontalBoundsRelative, horizontalBoundsAbsolute,
   formatPrecise, formatRatio,
@@ -69,6 +70,85 @@ export class SectionComponent {
 
   async afterConstructor() {
     this.globalDeadzone = await this.fetchGlobalDeadzone()
+    await this.fetchMouseCounts()
+  }
+
+  ngOnChanges() {
+    this.fetchMouseCounts()
+  }
+
+  // Dots per 360 of the active mouse sensitivity preset (global settings).
+  mouseCounts = 0
+
+  async fetchMouseCounts() {
+    try {
+      const config = await this.webusb.tryGetConfig(ConfigIndex.SENS_MOUSE)
+      this.mouseCounts = countsFromConfigValues(config.values, config.presetIndex)
+    } catch {
+      this.mouseCounts = 0
+    }
+  }
+
+  // The thumbstick mouse sensitivity is stored in hundreds of pixels per second
+  // (as always). It is shown and edited as degrees per second too, worked out
+  // with the dots per 360 of the active preset. One of the two is edited (the
+  // degrees at first) and the other follows it. stickLive holds the pixels per
+  // second while a button is held.
+  stickEdit: 'degrees' | 'pixels' = 'degrees'
+  stickLive: number | null = null
+
+  // Degrees per second in tens, the unit of the number input.
+  getStickDegreesRaw(thumbstick: CtrlThumbstick) {
+    return degreesFromPixels(thumbstick.sens_mouse * 100, this.mouseCounts) / 10
+  }
+
+  // Pixels per second, being edited or not.
+  getStickPixelsShown(thumbstick: CtrlThumbstick) {
+    return this.stickLive ?? thumbstick.sens_mouse * 100
+  }
+
+  getStickDegreesShown(thumbstick: CtrlThumbstick) {
+    return Math.round(this.getStickPixelsShown(thumbstick) * 360 / this.mouseCounts)
+  }
+
+  // Pixels per second (a multiple of 100) of a number of tens of degrees.
+  stickPixelsFromRaw(raw: number) {
+    return Math.max(1, Math.round(pixelsFromDegrees(raw * 10, this.mouseCounts) / 100)) * 100
+  }
+
+  // Limits of the pixels, in hundreds, so they match the limits of the degrees.
+  getStickPixelsBounds(thumbstick: CtrlThumbstick) {
+    const min = this.stickPixelsFromRaw(STICK_DEGREES_MIN / 10) / 100
+    const max = Math.min(this.stickPixelsFromRaw(STICK_DEGREES_MAX / 10) / 100, 65535)
+    return {
+      min: Math.min(min, thumbstick.sens_mouse) * 100,
+      max: Math.max(max, thumbstick.sens_mouse) * 100,
+    }
+  }
+
+  setStickLiveDegrees(raw: number) {
+    this.stickLive = this.stickPixelsFromRaw(raw)
+  }
+
+  setStickLivePixels(raw: number) {
+    this.stickLive = Math.round(raw) * 100
+  }
+
+  setStickDegrees(thumbstick: CtrlThumbstick, raw: number) {
+    thumbstick.sens_mouse = this.stickPixelsFromRaw(raw) / 100
+    this.stickLive = null
+    this.save()
+  }
+
+  setStickPixels(thumbstick: CtrlThumbstick, raw: number) {
+    thumbstick.sens_mouse = Math.round(raw)
+    this.stickLive = null
+    this.save()
+  }
+
+  selectStickEdit(mode: 'degrees' | 'pixels') {
+    this.stickEdit = mode
+    this.stickLive = null
   }
 
   ngAfterViewChecked() {

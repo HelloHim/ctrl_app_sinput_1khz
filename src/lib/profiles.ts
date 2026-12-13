@@ -198,7 +198,7 @@ export class Profiles {
         70, // Saturation.
         80,  // Outer threshold.
         false,  // Push auto-toggle.
-        100,  // Sens mouse.
+        437,  // Sens mouse (1080 degrees per second at the dots per 360 of the default preset).
         10,  // Sens scroll.
         100,  // Sens Y ratio.
         0,  // Accel.
