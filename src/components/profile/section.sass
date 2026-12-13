@@ -44,6 +44,50 @@
         border-radius: 6px
         overflow: hidden
 
+    // Two equivalent numbers, pick which one to edit. The picked one has the
+    // buttons, the other is a readout that follows it.
+    .sensrows + .sensrows
+        margin-top: 10px
+    .sensrows
+        margin-top: 8px
+        .sensrow
+            margin-bottom: 10px
+            cursor: pointer
+            &:last-child
+                margin-bottom: 0
+            .caption
+                font-size: 12px
+                font-weight: bold
+                color: hsl(0deg, 0%, 58%)
+                margin-bottom: 5px
+            app-input-number
+                display: block
+                border-radius: 6px
+                overflow: hidden
+            .readout
+                height: 35px
+                line-height: 35px
+                padding-left: 10px
+                background-color: black
+                border-radius: 6px
+                font-size: 14px
+                font-weight: bold
+                color: hsl(0deg, 0%, 55%)
+            &.active
+                .caption
+                    color: white
+                app-input-number
+                    position: relative
+                    &::after
+                        content: ''
+                        position: absolute
+                        left: 0
+                        top: 0
+                        bottom: 0
+                        width: 3px
+                        background-color: $green
+                        border-radius: 6px 0 0 6px
+
     // Row of one-click presets for the stick directions.
     .quickapply
         display: flex

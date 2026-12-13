@@ -4,10 +4,11 @@ Copyright (C) 2023, Input Labs Oy.
 -->
 
 <div class='number' *ngIf='!disabled'>
-    <span class='value'>{{((value * factor) + offset).toFixed(decimals)}}</span>
+    <span class='value'>{{display()}}</span>
     <span class='unit'>{{unit}}</span>
     <span
         class='button'
+        [class.off]='!canDecrease()'
         (mousedown)='press(Direction.DOWN)'
         (mouseup)='release(Direction.DOWN)'
         >
@@ -15,6 +16,7 @@ Copyright (C) 2023, Input Labs Oy.
     </span>
     <span
         class='button'
+        [class.off]='!canIncrease()'
         (mousedown)='press(Direction.UP)'
         (mouseup)='release(Direction.UP)'
         >

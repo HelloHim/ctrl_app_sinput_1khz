@@ -9,6 +9,7 @@ import { InputNumberComponent } from 'components/input_number/input_number'
 import { WebusbService } from 'services/webusb'
 import { ConfigIndex } from 'lib/ctrl'
 import { Device } from 'lib/device'
+import { countsToDpi, countsToCoarse, coarseToCounts, roundCounts } from 'lib/sensitivity'
 
 interface Modes  {
   [key: string]: Mode
@@ -24,6 +25,8 @@ interface Mode {
   decimals?: number,
   factor?: number,
   displayReversed: boolean,
+  // The values are counts per 360 degrees, shown with the equivalent DPI.
+  counts?: boolean,
   configIndex: ConfigIndex,
   presets: Preset[]
 }
@@ -99,11 +102,41 @@ export class TuneComponent {
     // console.log(`getPreset ${ConfigIndex[this.mode.configIndex]}`)
     const tunes = this.webusb.selectedDevice!.tunes
     const presetWithValues = await tunes.getPreset(this.mode.configIndex)
-    if (this.mode.url != 'protocol') {
+    if (this.mode.counts) {
+      this.mode.presets.forEach((preset, index) => {
+        preset.value = this.getCounts(presetWithValues.values, index)
+      })
+    }
+    else if (this.mode.url != 'protocol') {
       for(let [index, preset] of  this.mode.presets.entries()) {
         preset.value = presetWithValues.values[index]
       }
     }
+  }
+
+  // Counts per 360 degrees of a preset, from the values of the firmware: the
+  // coarse byte of each preset first (value x 10), and from index 5 the fine
+  // value of each preset (counts / 10, 16 bit). The firmware that does not
+  // know the fine value leaves it at zero.
+  getCounts(values: number[], index: number) {
+    const fine = ((values[5 + index * 2] || 0) << 8) | (values[6 + index * 2] || 0)
+    if (fine > 0) return roundCounts(fine * 10)
+    return coarseToCounts(values[index] || 0)
+  }
+
+  getDpi(preset: Preset) {
+    return countsToDpi(preset.value as number).toFixed(1)
+  }
+
+  // The values sent to the firmware: the coarse byte of each preset (the
+  // official app only knows this), two unused bytes, and the fine values.
+  getValues() {
+    if (!this.mode.counts) {
+      return this.mode.presets.map((preset) => preset.value as number)
+    }
+    const counts = this.mode.presets.map((preset) => preset.value as number)
+    const fine = counts.flatMap((value) => [(value / 10) >> 8, (value / 10) & 0xFF])
+    return [...counts.map(countsToCoarse), 0, 0, ...fine]
   }
 
   setPresetConfirm(preset: Preset) {
@@ -119,7 +152,7 @@ export class TuneComponent {
     const presetIndex = await tunes.setPreset(
       this.mode.configIndex,
       preset.index,
-      this.mode.presets.map((preset) => preset.value as number),
+      this.getValues(),
     )
   }
 
@@ -195,17 +228,18 @@ const modes: Modes = {
     configIndex: ConfigIndex.SENS_MOUSE,
     url: 'mouse_sens',
     title: 'Mouse sensitivity',
-    unit: 'DPI',
-    min: 80,
-    max: 4000,
-    step: 80,
-    factor: 80,
+    unit: 'dots / 360º',
+    min: 100,
+    max: 72800,
+    step: 100,
+    factor: 1,
     decimals: 0,
+    counts: true,
     displayReversed: true,
     presets: [
-      {index: 0, name: 'Low',  desc: 'Recommended for 1080p', leds:0b0100, blink:0b1000},
-      {index: 1, name: 'Mid',  desc: 'Recommended for 1440p', leds:0b0100, blink:0b0001},
-      {index: 2, name: 'High', desc: 'Recommended for 4K',    leds:0b0100, blink:0b0010},
+      {index: 0, name: 'Low',    desc: 'Recommended for 1080p', leds:0b0100, blink:0b1000},
+      {index: 1, name: 'Mid',    desc: 'Recommended for 1440p', leds:0b0100, blink:0b0001},
+      {index: 2, name: 'High',   desc: 'Recommended for 4K',    leds:0b0100, blink:0b0010},
     ]
   },
   deadzone: {

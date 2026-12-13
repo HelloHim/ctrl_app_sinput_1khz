@@ -747,7 +747,30 @@ Copyright (C) 2023, Input Labs Oy.
             </div>
         </div>
     </div>
+    <div class='block' *ngIf='gyro.mode != GyroMode.AXIS_ABSOLUTE'>
+        <div class='subtitle'>
+            Real World Sensitivity (RWS):
+            <div class='material' (click)='showDialogHelp("gyro-sens-multiplier")'>live_help</div>
+        </div>
+        <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: getGyroHorizontal(), caption: true}' />
+        <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: getGyroVertical(), caption: true}' />
+    </div>
 </div>
+
+<!-- HELP GYRO SENSITIVITY -->
+<ng-container>
+    <dialog id='dialog-help-gyro-sens-multiplier'>
+        <h3>Real World Sensitivity (RWS)</h3>
+        <p>Makes the gyro turn the game camera by the same amount as you turn the controller.</p>
+        <p><b>To set it up:</b></p>
+        <p>1. Find your game's dots per 360º: enter your in-game sensitivity on mouse-sensitivity.com.</p>
+        <p>2. Go to Settings → Mouse sensitivity and set the dots per 360º to that number.</p>
+        <p>Now this number is calibrated: 1.00 turns the camera exactly as far as the controller (1:1), and 2.00 turns it twice as far.</p>
+        <div class='buttons'>
+            <button (click)='hideDialogHelp()'>Makes sense</button>
+        </div>
+    </dialog>
+</ng-container>
 
 <!-- HELP SINPUT GYRO -->
 <ng-container>
@@ -764,21 +787,71 @@ Copyright (C) 2023, Input Labs Oy.
     </dialog>
 </ng-container>
 
+<!-- GYRO SENSITIVITY ROWS (in the axis page and in the gyro settings) -->
+<ng-template #sensRows let-axis let-caption='caption'>
+        <div class='sensrows'>
+            <div class='sensrow' *ngIf='!isGyroVertical(axis)'>
+                <div class='caption' *ngIf='caption'>Horizontal</div>
+                <app-input-number
+                    [value]='axis.sens'
+                    (update)='setGyroSens(axis, $event)'
+                    [min]='getSensBounds(axis).min'
+                    [max]='getSensBounds(axis).max'
+                    [step]='0.05'
+                    [factor]='0.01'
+                    [decimals]='2'
+                    [snapStep]='5'
+                    [accelerate]='true'
+                />
+            </div>
+            <div class='sensrow' *ngIf='isGyroVertical(axis)' [class.active]='!isSensEditRatio(axis)' (click)='selectSensEdit(axis, false)'>
+                <div class='caption'>Absolute Vertical</div>
+                <app-input-number
+                    *ngIf='!isSensEditRatio(axis)'
+                    [value]='axis.precise'
+                    (live)='setPreciseLive($event)'
+                    (update)='setPrecise(axis, $event)'
+                    [min]='getPreciseBounds(axis).min'
+                    [max]='getPreciseBounds(axis).max'
+                    [step]='0.05'
+                    [factor]='0.001'
+                    [decimals]='3'
+                    [minDecimals]='2'
+                    [snapStep]='50'
+                    [accelerate]='true'
+                />
+                <div class='readout' *ngIf='isSensEditRatio(axis)'>{{getPreciseShown(axis)}}</div>
+            </div>
+            <div class='sensrow' *ngIf='isGyroVertical(axis)' [class.active]='isSensEditRatio(axis)' (click)='selectSensEdit(axis, true)'>
+                <div class='caption'>Relative to Horizontal</div>
+                <app-input-number
+                    *ngIf='isSensEditRatio(axis)'
+                    [value]='getRatio(axis)'
+                    (live)='setRatioLive($event)'
+                    (update)='setRatio(axis, $event)'
+                    [min]='getRatioBounds(axis).min'
+                    [max]='getRatioBounds(axis).max'
+                    [step]='0.05'
+                    [factor]='0.01'
+                    [decimals]='2'
+                    [snapStep]='5'
+                    [accelerate]='true'
+                />
+                <div class='readout' *ngIf='!isSensEditRatio(axis)'>{{getRatioShown(axis)}}</div>
+            </div>
+        </div>
+</ng-template>
+
 <!-- GYRO AXIS -->
 <div *ngIf='sectionIsGyroAxis() && getSectionAsGyroAxis() as gyroAxis'>
     <h2>{{getSectionTitle()}}</h2>
 
     <div class='block' *ngIf="getGyroMode() != 4">
-        <div class='subtitle'>Sensitivity relative to DPI:</div>
-        <div class='island'>
-            <app-input-number
-                [value]='gyroAxis.sens'
-                (update)='gyroAxis.sens=$event; save()'
-                [unit]="'%'"
-                [min]='1'
-                [max]='200'
-            />
+        <div class='subtitle'>
+            Real World Sensitivity (RWS):
+            <div class='material' (click)='showDialogHelp("gyro-sens-multiplier")'>live_help</div>
         </div>
+        <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: gyroAxis, caption: false}' />
     </div>
 
     <div class='block'>

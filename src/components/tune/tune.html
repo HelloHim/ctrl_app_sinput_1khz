@@ -31,6 +31,7 @@ Copyright (C) 2023, Input Labs Oy.
             />
             <app-input-number
                 *ngIf='!preset.readonly && !preset.hidden'
+                [class.counts]='mode.counts'
                 [value]=$any(preset.value)
                 (update)='setValue(preset, $event)'
                 [unit]=mode.unit
@@ -39,7 +40,9 @@ Copyright (C) 2023, Input Labs Oy.
                 [step]='mode.step'
                 [decimals]='mode.decimals || 0'
                 [factor]='mode.factor || 1'
+                [accelerate]='!!mode.counts'
             />
+            <div class='dpi' *ngIf='mode.counts && preset.value'>{{getDpi(preset)}} DPI</div>
         </div>
     </div>
 </div>

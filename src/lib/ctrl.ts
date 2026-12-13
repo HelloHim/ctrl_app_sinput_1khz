@@ -334,7 +334,7 @@ export class CtrlConfigShare extends Ctrl {
     return new CtrlConfigShare(
       data[4],  // ConfigIndex.
       data[5],  // Preset.
-      [data[6], data[7], data[8], data[9], data[10]],  // Values.
+      data.slice(6, 19),  // Values (5 coarse, then the fine mouse sensitivity).
     )
   }
 
@@ -733,12 +733,25 @@ export class CtrlGyroAxis extends CtrlSection {
     public maxAngle = 0,
     public labels: string[],
     public sens = 0,
+    public sensFine = 0,  // Tenths of a percent on top of sens (0 to 9).
+    public relative = false,  // Vertical axis tuned relative to the horizontal.
+    public ratio = 0,  // That ratio, in percent.
   ) {
     super(1, DeviceId.ALPAKKA, MessageType.SECTION_SHARE)
   }
 
   static default() {
     return new CtrlGyroAxis(0, 0, Array(2).fill(ActionGroup.empty(4)), 0, 0, [])
+  }
+
+  // The sensitivity in thousandths (percent times ten, plus the fine part).
+  get precise() {
+    return (this.sens || 100) * 10 + this.sensFine
+  }
+
+  set precise(value: number) {
+    this.sens = Math.floor(value / 10)
+    this.sensFine = value % 10
   }
 
   static override decode(buffer: Uint8Array) {
@@ -756,7 +769,10 @@ export class CtrlGyroAxis extends CtrlSection {
         string_from_slice(buffer, 16, 30),  // Label negative.
         string_from_slice(buffer, 30, 44),  // Label positive.
       ],
-      data[44] || 100,  // Sens.
+      (data[44] | (data[45] << 8)) || 100,  // Sens (16 bit, high byte in the padding).
+      Math.min(data[46], 9),  // Sens fine.
+      data[47] == 1,  // Relative.
+      data[48] | (data[49] << 8),  // Ratio.
     )
   }
 
@@ -770,7 +786,12 @@ export class CtrlGyroAxis extends CtrlSection {
       this.maxAngle,
       ...string_to_buffer(14, this.labels[0]),
       ...string_to_buffer(14, this.labels[1]),
-      this.sens,
+      this.sens & 0xFF,
+      this.sens >> 8,  // High byte of the sensitivity.
+      this.sensFine,
+      this.relative ? 1 : 0,
+      this.ratio & 0xFF,
+      this.ratio >> 8,
     ]
   }
 }

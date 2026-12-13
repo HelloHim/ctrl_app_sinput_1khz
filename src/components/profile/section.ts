@@ -12,6 +12,11 @@ import { Profile } from 'lib/profile'
 import { CtrlSection, CtrlSectionMeta, CtrlButton, CtrlRotary, ConfigIndex } from 'lib/ctrl'
 import { CtrlThumbstick, CtrlGyro, CtrlGyroAxis, CtrlHome, CtrlRotarySettings } from 'lib/ctrl'
 import { SectionIndex, sectionIsAnalog } from 'lib/ctrl'
+import {
+  Bounds, SENS_MIN, SENS_MAX, RATIO_MIN, RATIO_MAX, preciseFromRatio, ratioFromPrecise,
+  preciseBounds, ratioBounds, horizontalBoundsRelative, horizontalBoundsAbsolute,
+  formatPrecise, formatRatio,
+} from 'lib/sensitivity'
 import { ThumbstickMode, GyroMode } from 'lib/ctrl'
 import { HID, isAxis, isMouseAxis, isScrollAxis, isGamepadAxis, isSinputAction } from 'lib/hid'
 import { PinV0, PinV1 } from 'lib/pin'
@@ -335,6 +340,113 @@ export class SectionComponent {
     this.save()
   }
 
+  // The sensitivity (RWS) of an axis is stored in percent, so round away
+  // float noise. Changing the horizontal one also moves the vertical one when
+  // that is tuned relative to it.
+  async setGyroSens(axis: CtrlGyroAxis, value: number) {
+    axis.sens = Math.round(value)
+    axis.sensFine = 0
+    await this.saveAxis(axis)
+    if (axis.sectionIndex == SectionIndex.GYRO_X) {
+      const vertical = this.getGyroVertical()
+      if (vertical.relative) {
+        vertical.precise = preciseFromRatio(axis.sens, vertical.ratio)
+        await this.webusb.trySetSection(this.profileIndex, vertical)
+      }
+    }
+  }
+
+  // The vertical (pitch) axis is tuned either as its own value (absolute) or
+  // as a ratio of the horizontal (yaw) one. The value is always stored, and
+  // so is which of the two is being edited, and the ratio. The one not being
+  // edited follows live (sensLive is the vertical value in thousandths while
+  // a button is held).
+  sensLive: number | null = null
+
+  isGyroVertical = (axis: CtrlGyroAxis) => axis.sectionIndex == SectionIndex.GYRO_Y
+
+  isSensEditRatio = (axis: CtrlGyroAxis) => this.isGyroVertical(axis) && axis.relative
+
+  getGyroHorizontal() {
+    const profile = this.profiles.getProfile(this.profileIndex) as Profile
+    return profile.gyroX
+  }
+
+  getGyroVertical() {
+    const profile = this.profiles.getProfile(this.profileIndex) as Profile
+    return profile.gyroY
+  }
+
+  getHorizontal() {
+    const profile = this.profiles.getProfile(this.profileIndex) as Profile
+    return profile.gyroX.sens || 100
+  }
+
+  // Bounds in display units (what the number shows).
+  getSensBounds(axis: CtrlGyroAxis) {
+    let bounds: Bounds = { min: SENS_MIN, max: SENS_MAX }
+    if (axis.sectionIndex == SectionIndex.GYRO_X) {
+      const vertical = this.getGyroVertical()
+      bounds = vertical.relative
+        ? horizontalBoundsRelative(vertical.ratio, axis.sens)
+        : horizontalBoundsAbsolute(vertical.precise, axis.sens)
+    }
+    return { min: bounds.min / 100, max: bounds.max / 100 }
+  }
+
+  getPreciseBounds(axis: CtrlGyroAxis) {
+    const bounds = preciseBounds(this.getHorizontal(), axis.precise)
+    return { min: bounds.min / 1000, max: bounds.max / 1000 }
+  }
+
+  getRatioBounds(axis: CtrlGyroAxis) {
+    const bounds = ratioBounds(this.getHorizontal(), this.getRatio(axis))
+    return { min: bounds.min / 100, max: bounds.max / 100 }
+  }
+
+  // The stored ratio, or the one worked out from the value when absolute.
+  getRatio(axis: CtrlGyroAxis) {
+    if (axis.relative && axis.ratio) return axis.ratio
+    return ratioFromPrecise(this.getHorizontal(), axis.precise)
+  }
+
+  getPreciseShown = (axis: CtrlGyroAxis) => formatPrecise(this.sensLive ?? axis.precise)
+
+  getRatioShown = (axis: CtrlGyroAxis) => formatRatio(
+    this.sensLive == null ? this.getRatio(axis) : ratioFromPrecise(this.getHorizontal(), this.sensLive)
+  )
+
+  setPreciseLive(value: number) {
+    this.sensLive = Math.round(value)
+  }
+
+  setRatioLive(value: number) {
+    this.sensLive = preciseFromRatio(this.getHorizontal(), Math.round(value))
+  }
+
+  setPrecise(axis: CtrlGyroAxis, value: number) {
+    axis.precise = Math.round(value)
+    this.sensLive = null
+    this.saveAxis(axis)
+  }
+
+  setRatio(axis: CtrlGyroAxis, value: number) {
+    axis.ratio = Math.round(value)
+    axis.precise = preciseFromRatio(this.getHorizontal(), axis.ratio)
+    this.sensLive = null
+    this.saveAxis(axis)
+  }
+
+  selectSensEdit(axis: CtrlGyroAxis, relative: boolean) {
+    this.sensLive = null
+    if (axis.relative == relative) return
+    // Work the ratio out from the value before switching: once relative is
+    // set, getRatio returns the stored ratio, which is from an earlier time.
+    if (relative) axis.ratio = Math.min(Math.max(this.getRatio(axis), RATIO_MIN), RATIO_MAX)
+    axis.relative = relative
+    this.saveAxis(axis)
+  }
+
   getGyroQuickApplyPresets = () => GYRO_QUICK_APPLY
 
   // Binds or unbinds the gyro axes to the mouse. Yaw and roll both move the
@@ -358,6 +470,12 @@ export class SectionComponent {
       }
       await this.webusb.trySetSection(this.profileIndex, axis)
     }
+  }
+
+  // The sensitivity can be edited from the gyro settings too, so an axis is
+  // saved by itself and not as the section of the page.
+  saveAxis = async (axis: CtrlGyroAxis) => {
+    await this.webusb.trySetSection(this.profileIndex, axis)
   }
 
   save = async () => {
