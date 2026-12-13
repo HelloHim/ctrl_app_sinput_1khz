@@ -562,7 +562,7 @@ interface GyroQuickApply {
 const GYRO_QUICK_APPLY: GyroQuickApply[] = [
   { label: 'Yaw', icon: 'explore', axes: ['mouse', 'mouse', 'none'] },
   { label: 'Roll', icon: 'screen_rotation', axes: ['none', 'mouse', 'mouse'] },
-  { label: 'Local', icon: 'public', axes: ['mouse', 'mouse', 'mouse'] },
+  { label: 'Local', icon: 'sports_esports', axes: ['mouse', 'mouse', 'mouse'] },
   { label: 'Clear', icon: 'backspace', axes: ['none', 'none', 'none'] },
 ]
 // Mouse actions (negative, positive) and label of each gyro axis.
