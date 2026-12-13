@@ -144,6 +144,18 @@ Copyright (C) 2023, Input Labs Oy.
         </div>
     </div>
 
+    <div class='block'>
+        <div class='subtitle'>Turbo:</div>
+        <div class='island'>
+            <div class='iconaction'>
+                <span class='name'>Repeat every 200 ms</span>
+                <span class='material' (click)='button.turbo=!button.turbo; save()'>
+                    {{button.turbo ? 'check_box' : 'check_box_outline_blank'}}
+                </span>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 <!-- ROTARY -->

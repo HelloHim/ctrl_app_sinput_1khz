@@ -451,6 +451,7 @@ export class CtrlButton extends CtrlSection {
     private _mode: number,
     public actions: ActionGroup[] = Array(3).fill(ActionGroup.empty(4)),
     public labels: string[] = Array(3).fill(''),
+    public turbo = false,  // Actions pressed and released repeatedly while held.
   ) {
     const payload: number[] = []
     super(1, DeviceId.ALPAKKA, MessageType.SECTION_SHARE)
@@ -489,7 +490,8 @@ export class CtrlButton extends CtrlSection {
         string_from_slice(buffer, 19, 33),  // Label 0.
         string_from_slice(buffer, 33, 47),  // Label 1.
         string_from_slice(buffer, 47, 61),  // Label 2.
-      ]
+      ],
+      data[61] == 1,  // Turbo.
     )
   }
 
@@ -504,6 +506,7 @@ export class CtrlButton extends CtrlSection {
       ...string_to_buffer(14, this.labels[0]),
       ...string_to_buffer(14, this.labels[1]),
       ...string_to_buffer(14, this.labels[2]),
+      this.turbo ? 1 : 0,
     ]
   }
 }
