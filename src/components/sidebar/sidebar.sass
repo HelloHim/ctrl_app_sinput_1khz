@@ -39,6 +39,22 @@
     .spacer
         flex-grow: 1
 
+    .exportlink
+        margin: 20px
+        margin-bottom: 0
+        padding: 14px 0 0 15px
+        border-top: 1px solid hsl(0deg, 0%, 22%)
+        font-size: 13px
+        font-weight: bold
+        color: $green
+        text-decoration: underline
+        cursor: pointer
+        .compact
+            display: none
+            font-size: 24px
+            text-decoration: none
+            font-variation-settings: 'wght' 300, 'opsz' 48, 'FILL' 0
+
     .version
         font-family: monospace
         font-size: 14px
@@ -49,6 +65,15 @@
     :host
         min-width: 93px
         max-width: 93px
+        .exportlink
+            margin-left: 10px
+            margin-right: 10px
+            padding-left: 0
+            text-align: center
+            .full
+                display: none
+            .compact
+                display: inline
         a
             app-led
                 margin-left: -2px
@@ -56,3 +81,91 @@
                 display: none
         .version
             display: none
+
+dialog
+    .exportbox
+        margin-top: 14px
+        padding: 16px
+        background-color: black
+        border-radius: 5px
+    .exportintro
+        margin: 8px 0 0
+        font-size: 14px
+        color: hsl(0deg, 0%, 70%)
+    .exportlist
+        display: grid
+        grid-template-columns: 1fr 1fr
+        gap: 8px 16px
+        margin-top: 16px
+        text-align: left
+    .exportrow
+        display: flex
+        align-items: center
+        gap: 8px
+        font-size: 14px
+        cursor: pointer
+        overflow: hidden
+        white-space: nowrap
+        .tick
+            flex-shrink: 0
+            font-size: 26px
+            color: hsl(0deg, 0%, 35%)
+            &.on
+                color: $green
+    .exportnum
+        flex-shrink: 0
+        color: hsl(0deg, 0%, 45%)
+        min-width: 18px
+        text-align: right
+    .exportname
+        overflow: hidden
+        text-overflow: ellipsis
+    .exportlinks
+        display: flex
+        gap: 18px
+        margin-top: 14px
+        font-size: 13px
+        span
+            color: hsl(0deg, 0%, 60%)
+            text-decoration: underline
+            cursor: pointer
+    .buttons
+        button
+            background-color: black
+            color: hsl(0deg, 0%, 80%)
+            &.primary
+                background-color: $green
+                color: black
+            &:disabled
+                opacity: 0.4
+                cursor: default
+
+.exporttoast
+    position: fixed
+    left: 320px
+    bottom: 20px
+    width: 320px
+    z-index: 100
+    padding: 10px 14px
+    background-color: black
+    border-left: 3px solid $green
+    border-radius: 5px
+    font-size: 14px
+    color: hsl(0deg, 0%, 85%)
+    pointer-events: none
+    .bar
+        height: 6px
+        margin-top: 8px
+        border-radius: 3px
+        background: hsl(0deg, 0%, 20%)
+        overflow: hidden
+    .fill
+        height: 100%
+        background: $green
+    &.failed
+        border-left-color: hsl(0deg, 80%, 60%)
+        color: hsl(0deg, 80%, 70%)
+
+@media (max-width: 1400px)
+    .exporttoast
+        left: 113px

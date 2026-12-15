@@ -312,7 +312,26 @@ export class Device {
     return Promise.race([responsePromise, timeout])
   }
 
-  async getSection(
+  // Profile requests share one pending answer slot, so two of them at the same
+  // time would overwrite each other. This makes them wait for their turn, so
+  // the app can be used while a long read (like export all) is running.
+  private sectionQueue: Promise<unknown> = Promise.resolve()
+
+  private inSectionQueue<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.sectionQueue.then(task, task)
+    this.sectionQueue = run.catch(() => {})
+    return run
+  }
+
+  getSection(profileIndex: number, sectionIndex: SectionIndex): Promise<CtrlSection> {
+    return this.inSectionQueue(() => this.getSectionNow(profileIndex, sectionIndex))
+  }
+
+  setSection(profileIndex: number, section: CtrlSection) {
+    return this.inSectionQueue(() => this.setSectionNow(profileIndex, section))
+  }
+
+  async getSectionNow(
     profileIndex: number,
     sectionIndex: SectionIndex,
   ): Promise<CtrlSection> {
@@ -348,7 +367,7 @@ export class Device {
     })
   }
 
-  async setSection(
+  async setSectionNow(
     profileIndex: number,
     section: CtrlSection,
   ) {

@@ -99,6 +99,10 @@ Copyright (C) 2023, Input Labs Oy.
         <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(12)'/>
         <div>{{getProfileName(12)}}</div>
     </a>
+    <div class='exportlink' *ngIf='webusb.isController()' (click)='openExport()' title='Export all profiles'>
+        <span class='full'>Export all profiles</span>
+        <span class='material compact'>folder_zip</span>
+    </div>
 </div>
 
 <div *ngIf='this.isHelp()'>
@@ -125,6 +129,39 @@ Copyright (C) 2023, Input Labs Oy.
 </div>
 
 <div class='spacer'></div>
+
+
+<!-- EXPORT ALL PROFILES -->
+<dialog id='dialog-export-all'>
+    <h3>Export all profiles</h3>
+    <p class='exportintro'>Pick the profiles to put in the zip file. The Home profile is not included.</p>
+    <div class='exportbox'>
+        <div class='exportlist'>
+            <div class='exportrow' *ngFor='let index of exportIndexes' (click)='exportSelected[index] = !exportSelected[index]'>
+                <span class='material tick' [class.on]='exportSelected[index]'>{{exportSelected[index] ? 'check_box' : 'check_box_outline_blank'}}</span>
+                <span class='exportnum'>{{index}}</span>
+                <span class='exportname'>{{getProfileName(index) || 'Profile ' + index}}</span>
+            </div>
+        </div>
+        <div class='exportlinks'>
+            <span (click)='exportSetAll(true)'>Select all</span>
+            <span (click)='exportSetAll(false)'>Select none</span>
+        </div>
+    </div>
+    <div class='buttons'>
+        <button class='primary' (click)='exportAll()' [disabled]='exportCount() == 0'>Export {{exportCount()}} profiles</button>
+        <button (click)='closeExport()'>Cancel</button>
+    </div>
+</dialog>
+
+<!-- EXPORT PROGRESS, in the bottom corner on every page -->
+<div class='exporttoast' [class.failed]='exportFailed' *ngIf='exportBusy || exportMessage'>
+    <ng-container *ngIf='exportBusy'>
+        <div class='label'>Reading profile {{exportDone + 1 > exportTotal ? exportTotal : exportDone + 1}} of {{exportTotal}}...</div>
+        <div class='bar'><div class='fill' [style.width.%]='exportTotal ? 100 * exportDone / exportTotal : 0'></div></div>
+    </ng-container>
+    <div class='label' *ngIf='!exportBusy'>{{exportMessage}}</div>
+</div>
 
 <div class='version'>
     <div>Ctrl app</div>

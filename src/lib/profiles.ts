@@ -22,6 +22,8 @@ export class Profiles {
   device: Device
   profiles: Profile[] = []
   syncedNames = false
+  loaded: boolean[] = []
+  fetching: (Promise<void> | undefined)[] = []
 
   constructor(device: Device) {
     this.device = device
@@ -50,9 +52,24 @@ export class Profiles {
     this.profiles[index].meta = section as CtrlSectionMeta
   }
 
-  async fetchProfile(profileIndex: number, strict: boolean) {
+  // If the same profile is already being read (for example by export all while
+  // it is opened), reuse that read instead of starting a second one.
+  fetchProfile(profileIndex: number, strict: boolean): Promise<void> {
+    const existing = this.fetching[profileIndex]
+    if (!strict && existing) return existing
+    const task = this.fetchProfileTimed(profileIndex, strict)
+    if (strict) return task
+    const tracked = task.finally(() => {
+      if (this.fetching[profileIndex] === tracked) delete this.fetching[profileIndex]
+    })
+    this.fetching[profileIndex] = tracked
+    return tracked
+  }
+
+  async fetchProfileTimed(profileIndex: number, strict: boolean) {
     const start = performance.now()
     await this.fetchProfileSections(profileIndex, strict)
+    this.loaded[profileIndex] = true
     // Each section is one request to the controller, so this time is mostly
     // the controller's response latency.
     const ms = Math.round(performance.now() - start)
@@ -129,6 +146,13 @@ export class Profiles {
     profile.gyroX = await this.device.tryGetSection(profileIndex, SectionIndex.GYRO_X) as CtrlGyroAxis
     profile.gyroY = await this.device.tryGetSection(profileIndex, SectionIndex.GYRO_Y) as CtrlGyroAxis
     profile.gyroZ = await this.device.tryGetSection(profileIndex, SectionIndex.GYRO_Z) as CtrlGyroAxis
+  }
+
+  // Profiles are only read from the controller when opened, so a profile that
+  // was never opened has to be read before it can be exported.
+  async ensureProfileLoaded(profileIndex: number) {
+    if (this.loaded[profileIndex]) return
+    await this.fetchProfile(profileIndex, false)
   }
 
   getProfile(profileIndex: number) {
