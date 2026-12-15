@@ -46,6 +46,15 @@
 
     // Two equivalent numbers, pick which one to edit. The picked one has the
     // buttons, the other is a readout that follows it.
+    .resetlink
+        font-size: 12px
+        color: hsl(0deg, 0%, 55%)
+        text-decoration: underline
+        margin-top: 8px
+        cursor: pointer
+        user-select: none
+        &:hover
+            color: hsl(0deg, 0%, 80%)
     .sensrows + .sensrows
         margin-top: 10px
     .sensrows
@@ -87,6 +96,10 @@
                         width: 3px
                         background-color: $green
                         border-radius: 6px 0 0 6px
+
+    // Number fields with a caption that are not selectable.
+    .sensrows .sensrow.plain
+        cursor: default
 
     // Row of one-click presets for the stick directions.
     .quickapply

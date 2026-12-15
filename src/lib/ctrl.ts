@@ -399,6 +399,9 @@ export class CtrlSectionMeta extends CtrlSection {
     public versionMajor: number,
     public versionMinor: number,
     public versionPatch: number,
+    public timeDouble = 0,  // Button timing in ms, zero is the default.
+    public timeHold = 0,
+    public timeHoldLong = 0,
   ) {
     const payload = [profileIndex, sectionIndex, name]
     super(1, DeviceId.ALPAKKA, MessageType.SECTION_SHARE)
@@ -414,6 +417,9 @@ export class CtrlSectionMeta extends CtrlSection {
       data[31],  // Version major.
       data[32],  // Version minor.
       data[33],  // Version patch.
+      data[34] | (data[35] << 8),  // Double press time.
+      data[36] | (data[37] << 8),  // Hold time.
+      data[38] | (data[39] << 8),  // Long hold time.
     )
   }
 
@@ -426,6 +432,12 @@ export class CtrlSectionMeta extends CtrlSection {
       this.versionMajor,
       this.versionMinor,
       this.versionPatch,
+      this.timeDouble & 0xFF,
+      this.timeDouble >> 8,
+      this.timeHold & 0xFF,
+      this.timeHold >> 8,
+      this.timeHoldLong & 0xFF,
+      this.timeHoldLong >> 8,
     ]
   }
 
@@ -435,6 +447,9 @@ export class CtrlSectionMeta extends CtrlSection {
     this.versionMajor = meta.versionMajor
     this.versionMinor = meta.versionMinor
     this.versionPatch = meta.versionPatch
+    this.timeDouble = meta.timeDouble
+    this.timeHold = meta.timeHold
+    this.timeHoldLong = meta.timeHoldLong
   }
 }
 

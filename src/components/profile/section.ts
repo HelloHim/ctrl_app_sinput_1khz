@@ -13,6 +13,9 @@ import { CtrlSection, CtrlSectionMeta, CtrlButton, CtrlRotary, ConfigIndex } fro
 import { CtrlThumbstick, CtrlGyro, CtrlGyroAxis, CtrlHome, CtrlRotarySettings } from 'lib/ctrl'
 import { SectionIndex, sectionIsAnalog } from 'lib/ctrl'
 import {
+  TIME_DOUBLE_DEFAULT, TIME_HOLD_DEFAULT, TIME_HOLD_LONG_DEFAULT,
+} from 'lib/timing'
+import {
   countsFromConfigValues, degreesFromPixels, pixelsFromDegrees, STICK_DEGREES_MIN, STICK_DEGREES_MAX,
   Bounds, SENS_MIN, SENS_MAX, RATIO_MIN, RATIO_MAX, preciseFromRatio, ratioFromPrecise,
   preciseBounds, ratioBounds, horizontalBoundsRelative, horizontalBoundsAbsolute,
@@ -417,6 +420,34 @@ export class SectionComponent {
   toggleDeadzoneAxial(thumbstick: CtrlThumbstick) {
     thumbstick.deadzone_axial = !thumbstick.deadzone_axial
     if (thumbstick.deadzone_axial) thumbstick.deadzone_y = thumbstick.deadzone
+    this.save()
+  }
+
+  // Button timing of the profile (double press, long press and very long
+  // press). Zero in the profile is the default, which is what is shown.
+  getTimeDouble = (meta: CtrlSectionMeta) => meta.timeDouble || TIME_DOUBLE_DEFAULT
+  getTimeHold = (meta: CtrlSectionMeta) => meta.timeHold || TIME_HOLD_DEFAULT
+  getTimeHoldLong = (meta: CtrlSectionMeta) => meta.timeHoldLong || TIME_HOLD_LONG_DEFAULT
+
+  setTimeDouble(meta: CtrlSectionMeta, value: number) {
+    meta.timeDouble = Math.round(value)
+    this.save()
+  }
+
+  setTimeHold(meta: CtrlSectionMeta, value: number) {
+    meta.timeHold = Math.round(value)
+    this.save()
+  }
+
+  setTimeHoldLong(meta: CtrlSectionMeta, value: number) {
+    meta.timeHoldLong = Math.round(value)
+    this.save()
+  }
+
+  resetTiming(meta: CtrlSectionMeta) {
+    meta.timeDouble = 0
+    meta.timeHold = 0
+    meta.timeHoldLong = 0
     this.save()
   }
 

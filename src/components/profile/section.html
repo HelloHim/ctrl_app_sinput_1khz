@@ -63,7 +63,69 @@ Copyright (C) 2023, Input Labs Oy.
         </button>
         <button (click)='profileSave()'>Save to file</button>
     </div>
+    <div class='block' *ngIf='getSectionAsMeta() as meta'>
+        <div class='subtitle'>
+            Button timing:
+            <div class='material' (click)='showDialogHelp("button-timing")'>live_help</div>
+        </div>
+        <div class='sensrows'>
+            <div class='sensrow plain'>
+                <div class='caption'>Double press</div>
+                <app-input-number
+                    [value]='getTimeDouble(meta)'
+                    (update)='setTimeDouble(meta, $event)'
+                    [unit]="'ms'"
+                    [min]='50'
+                    [max]='1000'
+                    [step]='5'
+                    [snapStep]='5'
+                    [accelerate]='true'
+                />
+            </div>
+            <div class='sensrow plain'>
+                <div class='caption'>Long press</div>
+                <app-input-number
+                    [value]='getTimeHold(meta)'
+                    (update)='setTimeHold(meta, $event)'
+                    [unit]="'ms'"
+                    [min]='50'
+                    [max]='2000'
+                    [step]='5'
+                    [snapStep]='5'
+                    [accelerate]='true'
+                />
+            </div>
+            <div class='sensrow plain'>
+                <div class='caption'>Very long press</div>
+                <app-input-number
+                    [value]='getTimeHoldLong(meta)'
+                    (update)='setTimeHoldLong(meta, $event)'
+                    [unit]="'ms'"
+                    [min]='500'
+                    [max]='10000'
+                    [step]='50'
+                    [snapStep]='50'
+                    [accelerate]='true'
+                />
+            </div>
+        </div>
+        <div class='resetlink' (click)='resetTiming(meta)'>Reset button timing to default</div>
+    </div>
 </div>
+
+<!-- HELP BUTTON TIMING -->
+<ng-container>
+    <dialog id='dialog-help-button-timing'>
+        <h3>Button timing</h3>
+        <p>How long the buttons of this profile wait, in milliseconds.</p>
+        <p><b>Double press:</b> how quickly a second press counts as a double press. A button with double press on waits this long before a normal press fires (unless it is Immediate), so a lower value makes it react faster.</p>
+        <p><b>Long press:</b> how long a button is held before it counts as a long press.</p>
+        <p><b>Very long press:</b> the same, for buttons with Very long press on.</p>
+        <div class='buttons'>
+            <button (click)='hideDialogHelp()'>Makes sense</button>
+        </div>
+    </dialog>
+</ng-container>
 
 <!-- HOME -->
 <div *ngIf='sectionIsHome()'>
