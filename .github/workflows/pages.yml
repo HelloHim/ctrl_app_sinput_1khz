@@ -1,0 +1,54 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # GitHub Pages serves the site from a sub folder named after the
+      # repository, so the app is built for that base address.
+      - name: Build
+        run: |
+          BASE="/${GITHUB_REPOSITORY#*/}/"
+          npx ng build --base-href "$BASE"
+          cd dist/ctrl
+          # The app uses absolute /assets/ paths. Point them at the sub folder.
+          find . -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' \) -print0 \
+            | xargs -0 sed -i -E "s#([\"'(])/assets/#\1${BASE}assets/#g"
+          # Pages has no rewrite rules, so unknown paths fall back to the app.
+          cp index.html 404.html
+          # Rebuild the service worker file list, as the files changed above.
+          cd ../..
+          npx ngsw-config dist/ctrl ngsw-config.json "$BASE"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/ctrl
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
