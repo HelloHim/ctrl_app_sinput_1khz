@@ -17,6 +17,33 @@ node serve-local.js
 
 Then open http://localhost:4300. On Windows, `start-ctrl.bat` does all of that in one go. For development, `ng serve` renders pages as you change them.
 
+## Screenshots
+Taken from the app running against a simulated controller, so the profile shows demo bindings.
+
+<p align="center"><img src="docs/images/profile-overview.png" alt="The profile page" width="800"></p>
+
+The profile page. The blue chips (L4, R4 and Touchpad touch) are SInput only bindings, the gyro box shows a blue 'SInput' note when SInput gyro is on, the right stick is round, and the button timing block is on the right.
+
+<table>
+<tr>
+<td align="center" valign="top"><img src="docs/images/gyro-settings.png" alt="Gyro settings" width="240"><br><b>Gyro settings</b><br>Quick apply, SInput gyro and RWS.</td>
+<td align="center" valign="top"><img src="docs/images/stick-deadzone.png" alt="Stick settings" width="240"><br><b>Stick settings</b><br>Quick apply and separate X and Y deadzone.</td>
+<td align="center" valign="top"><img src="docs/images/turbo.png" alt="Turbo" width="240"><br><b>Turbo</b><br>On every button page.</td>
+</tr>
+</table>
+
+**SInput buttons.** The picker strip for the SInput only buttons.
+
+<p align="center"><img src="docs/images/sinput-picker.png" alt="The SInput picker strip" width="696"></p>
+
+<table>
+<tr>
+<td align="center" valign="top"><img src="docs/images/export-all.png" alt="Export all profiles" width="360"><br><b>Export all profiles</b></td>
+<td align="center" valign="top"><img src="docs/images/reorder-profiles.png" alt="Reorder profiles" width="320"><br><b>Reorder profiles</b></td>
+<td align="center" valign="top"><img src="docs/images/scroll-cooldown.png" alt="Scroll wheel cooldown" width="240"><br><b>Scroll wheel cooldown</b></td>
+</tr>
+</table>
+
 ## What it adds
 
 ### SInput
