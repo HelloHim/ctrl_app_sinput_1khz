@@ -2,12 +2,14 @@
 
 The Ctrl app for the Alpakka, with the settings the [SInput 1kHz firmware](https://github.com/HelloHim/alpakka_firmware_sinput_1khz) adds. It also has new profile tools, quick apply buttons and a few fixes. Everything that differs from the official Ctrl app is listed below.
 
+**Use it online: https://hellohim.github.io/ctrl_app_sinput_1khz/** in Chrome or Edge, with your controller plugged in.
+
 Built on and made for:
 - [Input Labs' Ctrl app](https://github.com/inputlabs/ctrl-app): the original app.
 - [SInput 1kHz firmware](https://github.com/HelloHim/alpakka_firmware_sinput_1khz): the firmware most of the new options are for.
 
-## Running it
-You need [NodeJS](https://nodejs.org) and a browser with WebUSB, such as Chrome or Edge. WebUSB only works on https or on localhost.
+## Running it yourself
+You can skip this and use the online version above. To run it on your own computer you need [NodeJS](https://nodejs.org) and a browser with WebUSB, such as Chrome or Edge. WebUSB only works on https or on localhost.
 
 ```
 npm ci
