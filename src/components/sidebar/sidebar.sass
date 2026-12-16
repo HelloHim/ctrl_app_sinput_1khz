@@ -39,21 +39,23 @@
     .spacer
         flex-grow: 1
 
-    .exportlink
+    .sidelinks
         margin: 20px
         margin-bottom: 0
         padding: 14px 0 0 15px
         border-top: 1px solid hsl(0deg, 0%, 22%)
-        font-size: 13px
-        font-weight: bold
-        color: $green
-        text-decoration: underline
-        cursor: pointer
-        .compact
-            display: none
-            font-size: 24px
-            text-decoration: none
-            font-variation-settings: 'wght' 300, 'opsz' 48, 'FILL' 0
+        .sidelink
+            margin-bottom: 16px
+            font-size: 13px
+            font-weight: bold
+            color: $green
+            text-decoration: underline
+            cursor: pointer
+            .compact
+                display: none
+                font-size: 24px
+                text-decoration: none
+                font-variation-settings: 'wght' 300, 'opsz' 48, 'FILL' 0
 
     .version
         font-family: monospace
@@ -65,15 +67,16 @@
     :host
         min-width: 93px
         max-width: 93px
-        .exportlink
+        .sidelinks
             margin-left: 10px
             margin-right: 10px
             padding-left: 0
             text-align: center
-            .full
-                display: none
-            .compact
-                display: inline
+            .sidelink
+                .full
+                    display: none
+                .compact
+                    display: inline
         a
             app-led
                 margin-left: -2px
@@ -169,3 +172,175 @@ dialog
 @media (max-width: 1400px)
     .exporttoast
         left: 113px
+
+dialog
+    &.reorder
+        width: 460px
+    .reorderbox
+        display: flex
+        flex-direction: column
+        gap: 2px
+        padding: 8px
+    .reorderrow
+        position: relative
+        display: flex
+        align-items: center
+        gap: 10px
+        height: 38px
+        padding: 0 6px 0 8px
+        border-radius: 5px
+        font-size: 14px
+        text-align: left
+        user-select: none
+        cursor: grab
+        transition: background-color 0.12s
+        &:hover
+            background-color: hsl(0deg, 0%, 9%)
+        &.dragging
+            opacity: 0.4
+        // A line where the dragged profile will land.
+        &.above::after, &.below::after
+            content: ''
+            position: absolute
+            left: 0
+            right: 0
+            height: 2px
+            background: linear-gradient(to right, transparent, $green 6%, $green 94%, transparent)
+        &.above::after
+            top: -2px
+        &.below::after
+            bottom: -2px
+        .slot
+            flex-shrink: 0
+            min-width: 26px
+            height: 24px
+            line-height: 24px
+            border-radius: 5px
+            background-color: hsl(0deg, 0%, 12%)
+            font-size: 12px
+            font-weight: bold
+            font-variant-numeric: tabular-nums
+            text-align: center
+            color: hsl(0deg, 0%, 50%)
+            transition: background-color 0.12s, color 0.12s
+        &.moved .slot
+            background-color: hsl(160deg, 55%, 15%)
+            color: $green
+        .handle
+            font-size: 20px
+            color: hsl(0deg, 0%, 38%)
+        &:hover .handle
+            color: hsl(0deg, 0%, 60%)
+        .exportname
+            flex: 1
+            min-width: 0
+        .arrow
+            display: flex
+            align-items: center
+            justify-content: center
+            width: 28px
+            height: 28px
+            padding: 0
+            border: 0
+            border-radius: 5px
+            background: none
+            color: hsl(0deg, 0%, 60%)
+            transition: background-color 0.12s, color 0.12s
+            .material
+                font-size: 22px
+            &:hover:not(:disabled)
+                background-color: hsl(0deg, 0%, 16%)
+                color: $green
+            &:active:not(:disabled)
+                background-color: hsl(0deg, 0%, 22%)
+            &:focus-visible
+                outline: 2px solid $green
+                outline-offset: -2px
+            &:disabled
+                color: hsl(0deg, 0%, 20%)
+                cursor: default
+    .reorderstatus
+        display: flex
+        justify-content: space-between
+        margin-top: 10px
+        padding: 0 4px
+        font-size: 13px
+        color: hsl(0deg, 0%, 60%)
+        .resetlink
+            text-decoration: underline
+            cursor: pointer
+            &:hover
+                color: $green
+    .progressbox
+        padding: 16px
+    .steps
+        display: flex
+        justify-content: space-between
+        gap: 8px
+        margin: 0 0 16px
+        padding: 0
+        list-style: none
+        li
+            display: flex
+            align-items: center
+            gap: 8px
+            font-size: 12px
+            font-weight: bold
+            color: hsl(0deg, 0%, 40%)
+            .dot
+                display: flex
+                align-items: center
+                justify-content: center
+                flex-shrink: 0
+                width: 22px
+                height: 22px
+                border-radius: 50%
+                border: 1px solid hsl(0deg, 0%, 30%)
+                font-size: 11px
+                .material
+                    font-size: 15px
+            &.active
+                color: hsl(0deg, 0%, 90%)
+                .dot
+                    border-color: $green
+                    color: $green
+            &.done
+                color: hsl(0deg, 0%, 60%)
+                .dot
+                    border-color: $green
+                    background-color: $green
+                    color: black
+    .progressbox .bar
+        height: 6px
+        border-radius: 3px
+        background: hsl(0deg, 0%, 18%)
+        overflow: hidden
+        .fill
+            height: 100%
+            border-radius: 3px
+            background: $green
+            transition: width 0.25s ease-out
+    .progressmeta
+        display: flex
+        justify-content: space-between
+        margin-top: 10px
+        font-size: 13px
+        color: hsl(0deg, 0%, 60%)
+        .pct
+            font-variant-numeric: tabular-nums
+            color: hsl(0deg, 0%, 85%)
+    .errorbox
+        display: flex
+        align-items: flex-start
+        gap: 10px
+        text-align: left
+        font-size: 14px
+        color: hsl(0deg, 80%, 70%)
+        .material
+            flex-shrink: 0
+            font-size: 22px
+
+@media (prefers-reduced-motion: reduce)
+    dialog
+        .reorderrow, .reorderrow .slot, .reorderrow .arrow, .progressbox .bar .fill
+            transition: none

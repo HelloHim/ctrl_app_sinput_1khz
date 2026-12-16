@@ -99,9 +99,15 @@ Copyright (C) 2023, Input Labs Oy.
         <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(12)'/>
         <div>{{getProfileName(12)}}</div>
     </a>
-    <div class='exportlink' *ngIf='webusb.isController()' (click)='openExport()' title='Export all profiles'>
-        <span class='full'>Export all profiles</span>
-        <span class='material compact'>folder_zip</span>
+    <div class='sidelinks' *ngIf='webusb.isController()'>
+        <div class='sidelink' (click)='openReorder()' title='Reorder profiles'>
+            <span class='full'>Reorder profiles</span>
+            <span class='material compact'>swap_vert</span>
+        </div>
+        <div class='sidelink' (click)='openExport()' title='Export all profiles'>
+            <span class='full'>Export all profiles</span>
+            <span class='material compact'>folder_zip</span>
+        </div>
     </div>
 </div>
 
@@ -168,3 +174,77 @@ Copyright (C) 2023, Input Labs Oy.
     <div>{{COMMIT}}</div>
     <div>{{VERSION}}</div>
 </div>
+
+<!-- REORDER PROFILES -->
+<dialog id='dialog-reorder' class='reorder'>
+    <h3>Reorder profiles</h3>
+    <p class='exportintro'>Drag a profile to a new place, or use the arrows. Nothing is written until you press Apply.</p>
+    <div class='exportbox reorderbox'>
+        <div
+            class='reorderrow'
+            *ngFor='let profile of reorderList; let i = index; trackBy: reorderTrack'
+            draggable='true'
+            [class.moved]='profile != i + 1'
+            [class.dragging]='reorderDragFrom == i'
+            [class.above]='reorderDragOver == i && reorderDragFrom > i'
+            [class.below]='reorderDragOver == i && reorderDragFrom >= 0 && reorderDragFrom < i'
+            (dragstart)='reorderDragStart(i, $event)'
+            (dragenter)='reorderDragEnter(i, $event)'
+            (dragover)='reorderDragEnter(i, $event)'
+            (drop)='reorderDrop(i, $event)'
+            (dragend)='reorderDragEnd()'
+        >
+            <span class='slot'>{{i + 1}}</span>
+            <span class='material handle' aria-hidden='true'>drag_indicator</span>
+            <span class='exportname'>{{getProfileName(profile) || 'Profile ' + profile}}</span>
+            <button type='button' class='arrow' aria-label='Move up' [disabled]='i == 0' (click)='reorderMove(i, i - 1)'>
+                <span class='material'>keyboard_arrow_up</span>
+            </button>
+            <button type='button' class='arrow' aria-label='Move down' [disabled]='i == reorderList.length - 1' (click)='reorderMove(i, i + 1)'>
+                <span class='material'>keyboard_arrow_down</span>
+            </button>
+        </div>
+    </div>
+    <div class='reorderstatus'>
+        <span *ngIf='!reorderChanged()'>No changes yet</span>
+        <span *ngIf='reorderChanged()'>{{reorderMovedCount()}} {{reorderMovedCount() == 1 ? 'profile' : 'profiles'}} moved</span>
+        <span class='resetlink' *ngIf='reorderChanged()' (click)='reorderReset()'>Reset</span>
+    </div>
+    <div class='buttons'>
+        <button class='primary' (click)='reorderApply()' [disabled]='!reorderChanged()'>Apply</button>
+        <button (click)='closeReorder()'>Cancel</button>
+    </div>
+</dialog>
+
+<!-- REORDER PROGRESS, blocks the app until it is done -->
+<dialog id='dialog-reorder-progress' class='reorder' (cancel)='$event.preventDefault()'>
+    <h3>{{reorderError ? 'Reorder failed' : 'Reordering profiles'}}</h3>
+    <div class='exportbox progressbox' *ngIf='!reorderError'>
+        <ol class='steps'>
+            <li
+                *ngFor='let name of reorderSteps; let i = index'
+                [class.done]='reorderStep > i + 1'
+                [class.active]='reorderStep == i + 1'
+            >
+                <span class='dot'>
+                    <span class='material' *ngIf='reorderStep > i + 1'>check</span>
+                    <ng-container *ngIf='reorderStep <= i + 1'>{{i + 1}}</ng-container>
+                </span>
+                <span class='name'>{{name}}</span>
+            </li>
+        </ol>
+        <div class='bar'><div class='fill' [style.width.%]='reorderTotal ? 100 * reorderDone / reorderTotal : 0'></div></div>
+        <div class='progressmeta'>
+            <span>{{reorderDetail}}</span>
+            <span class='pct'>{{reorderTotal ? (100 * reorderDone / reorderTotal | number:'1.0-0') : 0}}%</span>
+        </div>
+    </div>
+    <p class='exportintro' *ngIf='!reorderError'>Please wait and do not unplug the controller. The app can be used again when this is done.</p>
+    <div class='exportbox errorbox' *ngIf='reorderError'>
+        <span class='material'>error</span>
+        <span>{{reorderError}}</span>
+    </div>
+    <div class='buttons' *ngIf='reorderError'>
+        <button (click)='closeReorderProgress()'>Close</button>
+    </div>
+</dialog>

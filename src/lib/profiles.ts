@@ -5,6 +5,8 @@
 
 import { MessageType, SectionIndex, CtrlGyro, CtrlGyroAxis, CtrlRotarySettings } from 'lib/ctrl'
 import { Device } from 'lib/device'
+import { ActionGroup } from 'lib/actions'
+import { HID } from 'lib/hid'
 import { Profile } from 'lib/profile'
 import {
   Ctrl,
@@ -148,6 +150,19 @@ export class Profiles {
     profile.gyroZ = await this.device.tryGetSection(profileIndex, SectionIndex.GYRO_Z) as CtrlGyroAxis
   }
 
+  // Where the profile switching actions point after profiles are reordered.
+  // Slot k of the controller holds what is in `order[k - 1]` after the change,
+  // so an action that went to profile `order[k - 1]` has to go to slot k.
+  profileSwitchRemap(order: number[]) {
+    const slotOf: number[] = []
+    order.forEach((oldIndex, i) => { slotOf[oldIndex] = i + 1 })
+    return (action: number) => {
+      const k = action - HID.PROC_PROFILE_0
+      if (k >= 1 && k <= order.length) return HID.PROC_PROFILE_0 + slotOf[k]
+      return action
+    }
+  }
+
   // Profiles are only read from the controller when opened, so a profile that
   // was never opened has to be read before it can be exported.
   async ensureProfileLoaded(profileIndex: number) {
@@ -159,12 +174,24 @@ export class Profiles {
     return this.profiles[profileIndex]
   }
 
-  saveToBlob(profileIndex: number) {
+  // The optional remap changes the actions of the saved copy (not the profile
+  // in memory), used to keep the profile switching actions right after the
+  // profiles are reordered.
+  saveToBlob(profileIndex: number, remap?: (action: number) => number) {
     const profile = this.profiles[profileIndex]
     const data:number[] = []
     for(const section of profile.getSections()) {
       const sectionBinary = new Uint8Array(60)
+      const withActions = section as any
+      const original: ActionGroup[] | undefined = withActions.actions
+      if (remap && original) {
+        withActions.actions = original.map((group) => {
+          const mapped = group.asArray().map(remap)
+          return new ActionGroup([...mapped, ...Array(group.size - mapped.length).fill(0)])
+        })
+      }
       const payload = section.payload().slice(1)  // Remove profile index.
+      if (remap && original) withActions.actions = original
       for (let [i, value] of payload.entries()) {
         sectionBinary[i] = value
       }
@@ -173,7 +200,7 @@ export class Profiles {
     return new Uint8Array(data)
   }
 
-  async loadFromBlob(profileIndex: number, data: Uint8Array) {
+  async loadFromBlob(profileIndex: number, data: Uint8Array, refetch = true) {
     let sections: CtrlSection[] = []
     for(let i=0; i<data.length; i+=60) {
       const rawData = data.slice(i, i+60)
@@ -193,7 +220,7 @@ export class Profiles {
       console.log('Section from blob', section)
       await this.device.trySetSection(profileIndex, section)
     }
-    this.fetchProfile(profileIndex, true)
+    if (refetch) this.fetchProfile(profileIndex, true)
   }
 
   upgradeFrom097(sections: CtrlSection[]): CtrlSection[] {
