@@ -78,7 +78,7 @@ The profile page. The blue chips (L4, R4 and Touchpad touch) are SInput only bin
 | Addition | Details |
 |---|---|
 | **Turbo** | A toggle at the bottom of every button page, 'Repeat every 200 ms'. It presses and releases the button's actions while held. It's not on the scroll wheel or the gyro axes. |
-| **Button timing per profile** | A block on the profile page with three fields: double press, long press and very long press, in milliseconds. Defaults are 167, 167 and 2000. A link resets just these three. Double press goes from 50 to 1000, long press from 50 to 2000, and very long press from 500 to 10,000. |
+| **Button timing per profile** | A block on the profile page with three fields: double press, long press and very long press, in milliseconds. Defaults are 160, 160 and 2000. A link resets just these three. Double press goes from 50 to 1000, long press from 50 to 2000, and very long press from 500 to 10,000. |
 | **Scroll wheel cooldown** | A cog box next to the scroll wheel with a 'Cooldown (200 ms)' checkbox. When it's on, a flick counts as one action. |
 
 ### Profiles

@@ -3,8 +3,8 @@
 // Button timing of a profile, in milliseconds. Zero in the profile means the
 // default (the same numbers as CFG_DOUBLE_PRESS_TIME, CFG_HOLD_TIME and
 // CFG_HOLD_LONG_TIME in the firmware).
-export const TIME_DOUBLE_DEFAULT = 167
-export const TIME_HOLD_DEFAULT = 167
+export const TIME_DOUBLE_DEFAULT = 160
+export const TIME_HOLD_DEFAULT = 160
 export const TIME_HOLD_LONG_DEFAULT = 2000
 
 export const TIME_DOUBLE_MIN = 50
