@@ -34,6 +34,8 @@ export class ProfileComponent {
   SectionIndex = SectionIndex
   getLedPattern = getProfileLed
   @ViewChild('section') section!: SectionComponent;
+  // Clicks are ignored until the profile has been read.
+  loading = true
 
   constructor(
     private activatedRoute: ActivatedRoute,
@@ -53,8 +55,6 @@ export class ProfileComponent {
   }
 
   async init() {
-    // Wait until the device is ready.
-    await this.device!.waitUntilReady()
     // Fetch profile names, retry if it fails.
     await this.tryFetchNames()
     // Selected early to avoid flickering.
@@ -63,6 +63,7 @@ export class ProfileComponent {
     await this.tryFetchProfile()
     // Selected again to connect Angular 2-way binding correctly.
     this.setSelectedMeta()
+    this.loading = false
   }
 
   async tryFetchNames() {

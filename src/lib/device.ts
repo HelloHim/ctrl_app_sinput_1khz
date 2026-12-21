@@ -137,7 +137,8 @@ export class Device {
       }
     } catch (error:any) {
       console.warn(error)
-      return
+      if (!this.isConnected) return
+      await delay(100)
     }
     await this.listen()
   }
