@@ -38,14 +38,14 @@ export class MapperComponent {
     {action: HID.SINPUT_RIGHT_PADDLE_1, label: 'R4', side: 'right'},
     {action: HID.SINPUT_RIGHT_PADDLE_2, label: 'R5', side: 'right'},
   ]
-  // The note is what each button usually is on a Steam Controller, from
-  // SDL's mapping for it (SDL pull request 15601). Misc 1 is also the
-  // share, capture or mic button on other controllers.
+  // The note is what Steam Input calls each button, then what it usually is
+  // on a Steam Controller, from SDL's mapping for it (SDL pull request
+  // 15601). Steam lists Misc 1 as QAM / Share, so Misc 2 is its M1.
   sinputMisc = [
     {action: HID.SINPUT_MISC_1, label: '1', note: 'QAM / Share'},
-    {action: HID.SINPUT_MISC_2, label: '2', note: 'R-pad click'},
-    {action: HID.SINPUT_MISC_3, label: '3', note: 'L-stick touch'},
-    {action: HID.SINPUT_MISC_4, label: '4', note: 'R-stick touch'},
+    {action: HID.SINPUT_MISC_2, label: '2', note: 'M1 / R-pad click'},
+    {action: HID.SINPUT_MISC_3, label: '3', note: 'M2 / L-stick touch'},
+    {action: HID.SINPUT_MISC_4, label: '4', note: 'M3 / R-stick touch'},
   ]
 
   constructor() {}
