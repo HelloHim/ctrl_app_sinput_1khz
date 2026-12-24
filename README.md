@@ -39,7 +39,7 @@ The profile page. The blue chips (L4, R4 and Touchpad touch) are SInput only bin
 
 <table>
 <tr>
-<td align="center" valign="top"><img src="docs/images/gyro-settings.png" alt="Gyro settings" width="240"><br><b>Gyro settings</b><br>Quick apply, SInput gyro and RWS.</td>
+<td align="center" valign="top"><img src="docs/images/gyro-settings.png" alt="Gyro settings" width="240"><br><b>Gyro settings</b><br>SInput gyro, mouse gyro space and RWS.</td>
 <td align="center" valign="top"><img src="docs/images/stick-deadzone.png" alt="Stick settings" width="240"><br><b>Stick settings</b><br>Quick apply and separate X and Y deadzone.</td>
 <td align="center" valign="top"><img src="docs/images/turbo.png" alt="Turbo" width="240"><br><b>Turbo</b><br>On every button page.</td>
 </tr>
@@ -65,7 +65,7 @@ The profile page. The blue chips (L4, R4 and Touchpad touch) are SInput only bin
 | **SInput mode and bindable SInput buttons** | Pick SInput as the controller mode. Left and Right Paddle 1 and 2 (named L4, L5, R4 and R5 after the Steam Controller grips), Touchpad click, Touchpad touch and Misc 1 to 4 can be bound to any button from a compact picker strip. Each misc button has a note for what it usually is on a controller, and the touchpad keys show their SDL name (Touch is Misc 5). |
 | **Blue SInput bindings** | SInput only buttons are drawn in sky blue in the profile view, the picker and the side panel, so you can see which bindings are ignored outside SInput mode. |
 | **Bindable touch surface** | The hexagon below the A button is now a button like any other, with every action type, including the SInput buttons. |
-| **SInput gyro per profile** | An Enabled box turns the SInput gyro on or off for the profile. 'Follow gyro mode' sends it only while the gyro mode has gyro active. A blue 'SInput' note on the gyro box shows when it's on, and a help popup warns that running it together with the mouse gyro can lower the polling rate. |
+| **SInput gyro per profile** | An Enabled box turns the SInput gyro on or off for the profile. 'Match gyro engage button', shown while it's enabled, sends it only while the gyro mode has gyro active. A blue 'SInput' note on the gyro box shows when it's on, and a help popup warns that running it together with the mouse gyro can lower the polling rate. |
 
 ### Gyro and mouse sensitivity
 | Addition | Details |
@@ -74,7 +74,8 @@ The profile page. The blue chips (L4, R4 and Touchpad touch) are SInput only bin
 | **Gyro axis sensitivity as RWS, 0.10 to 16.00** | Each gyro axis is a plain number with two decimals, in steps of 0.05. Set the global mouse sensitivity to the game's counts per 360, and the number is the real world sensitivity, 1:1 at 1.00. The help popup explains how to calibrate it. |
 | **Vertical gyro: absolute or relative to horizontal** | The vertical axis has two rows. 'Absolute Vertical' goes up to three decimals, and 'Relative to Horizontal' keeps a ratio to the horizontal value. The row you click is the one you edit, and the other follows it live. |
 | **Gyro rows in the gyro settings** | The same horizontal and vertical rows are in the gyro settings cog, so both can be changed from one place. |
-| **Gyro quick apply** | One click sets the mouse gyro axes: Yaw, Roll, Local (all three) or Clear. Pitch is bound by all three presets. The gyro mode isn't touched. |
+| **Mouse gyro: Local, World or Off** | Local follows the controller's own axes, using the gyro bindings. World follows gravity and always moves the mouse, with Invert X and Invert Y in the sidebar or by clicking the X and Y cards in the gyro box. Off unbinds the mouse gyro and turns World off. SInput gyro isn't affected. |
+| **Gyro quick apply** | In Local, one click sets the mouse gyro axes: Yaw, Roll or Both (yaw and roll together). Pitch is bound by all three presets. The gyro mode isn't touched. |
 
 ### Thumbsticks
 | Addition | Details |
