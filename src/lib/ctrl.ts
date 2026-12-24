@@ -710,6 +710,13 @@ export class CtrlRotarySettings extends CtrlSection {
 }
 
 export class CtrlGyro extends CtrlSection {
+  // Button sensitivity modifier: other sensitivities while a button is held.
+  // Kept in the shape of the two gyro axes, so they are edited the same way.
+  modifierEnabled = false
+  modifierButton = 0
+  modifierX = CtrlGyroAxis.modifier(SectionIndex.GYRO_X)
+  modifierY = CtrlGyroAxis.modifier(SectionIndex.GYRO_Y)
+
   constructor(
     public override profileIndex: number,
     public override sectionIndex: SectionIndex,
@@ -723,7 +730,7 @@ export class CtrlGyro extends CtrlSection {
 
   static override decode(buffer: Uint8Array) {
     const data = Array.from(buffer)
-    return new CtrlGyro(
+    const gyro = new CtrlGyro(
       data[4],  // ProfileIndex.
       data[5],  // SectionIndex.
       data[6],  // Gyro mode.
@@ -731,6 +738,13 @@ export class CtrlGyro extends CtrlSection {
       !data[8],  // SInput gyro (stored as disabled, so zero means on).
       Boolean(data[9]),  // SInput gyro follows the gyro mode.
     )
+    gyro.modifierEnabled = data[10] == 1
+    gyro.modifierButton = data[11]
+    gyro.modifierX.sens = (data[12] | (data[13] << 8)) || 100
+    gyro.modifierY.precise = (data[14] | (data[15] << 8)) || 1000
+    gyro.modifierY.relative = data[16] == 1
+    gyro.modifierY.ratio = data[17] | (data[18] << 8)
+    return gyro
   }
 
   override payload() {
@@ -741,6 +755,15 @@ export class CtrlGyro extends CtrlSection {
       Number(this.engage),
       Number(!this.sinputGyro),
       Number(this.sinputFollow),
+      Number(this.modifierEnabled),
+      Number(this.modifierButton),
+      this.modifierX.sens & 0xFF,
+      this.modifierX.sens >> 8,
+      this.modifierY.precise & 0xFF,
+      this.modifierY.precise >> 8,
+      this.modifierY.relative ? 1 : 0,
+      this.modifierY.ratio & 0xFF,
+      this.modifierY.ratio >> 8,
     ]
   }
 }
@@ -763,6 +786,15 @@ export class CtrlGyroAxis extends CtrlSection {
 
   static default() {
     return new CtrlGyroAxis(0, 0, Array(2).fill(ActionGroup.empty(4)), 0, 0, [])
+  }
+
+  // Holds one sensitivity of the button modifier. It is stored in the gyro
+  // settings, never sent as a section of its own.
+  static modifier(sectionIndex: SectionIndex) {
+    const axis = CtrlGyroAxis.default()
+    axis.sectionIndex = sectionIndex
+    axis.sens = 100
+    return axis
   }
 
   // The sensitivity in thousandths (percent times ten, plus the fine part).

@@ -852,7 +852,74 @@ Copyright (C) 2023, Input Labs Oy.
         <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: getGyroHorizontal(), caption: true}' />
         <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: getGyroVertical(), caption: true}' />
     </div>
+    <ng-container *ngIf='gyro.mode != GyroMode.AXIS_ABSOLUTE'>
+        <div class='block'>
+            <div class='subtitle'>
+                Button sensitivity modifier:
+                <div class='material' (click)='showDialogHelp("gyro-modifier")'>live_help</div>
+            </div>
+            <div class='island'>
+                <div class='iconaction'>
+                    <span class='name'>Enabled</span>
+                    <span class='material' [class.on]='gyro.modifierEnabled' (click)='toggleModifier(gyro)'>
+                        {{gyro.modifierEnabled ? 'check_box' : 'check_box_outline_blank'}}
+                    </span>
+                </div>
+            </div>
+        </div>
+        <ng-container *ngIf='gyro.modifierEnabled'>
+            <div class='block'>
+                <div class='subtitle'>Button:</div>
+                <div class='select'>
+                    <select
+                        [(ngModel)]='gyro.modifierButton'
+                        (ngModelChange)='save()'
+                        >
+                        <option [value]='getPins().NONE'>None</option>
+                        <option [value]='getPins().TOUCH_IN_RC' *ngIf='gyro.modifierButton===getPins().TOUCH_IN_RC'>Hexagon surface (rc)</option>
+                        <option [value]='getPins().TOUCH_IN'>Hexagon surface</option>
+                        <option [value]='getPins().A'>A</option>
+                        <option [value]='getPins().B'>B</option>
+                        <option [value]='getPins().X'>X</option>
+                        <option [value]='getPins().Y'>Y</option>
+                        <option [value]='getPins().DPAD_LEFT'>DPad Left</option>
+                        <option [value]='getPins().DPAD_RIGHT'>DPad Right</option>
+                        <option [value]='getPins().DPAD_UP'>DPad Up</option>
+                        <option [value]='getPins().DPAD_DOWN'>DPad Down</option>
+                        <option [value]='getPins().L1'>L1</option>
+                        <option [value]='getPins().L2'>L2</option>
+                        <option [value]='getPins().L3'>L3</option>
+                        <option [value]='getPins().L4'>L4</option>
+                        <option [value]='getPins().R1'>R1</option>
+                        <option [value]='getPins().R2'>R2</option>
+                        <option [value]='getPins().R3'>R3</option>
+                        <option [value]='getPins().R4'>R4</option>
+                        <option [value]='getPins().SELECT_1'>Select</option>
+                        <option [value]='getPins().SELECT_2'>Select (2)</option>
+                        <option [value]='getPins().START_1'>Start</option>
+                        <option [value]='getPins().START_2'>Start (2)</option>
+                    </select>
+                </div>
+            </div>
+            <div class='block'>
+                <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: gyro.modifierX, caption: true}' />
+                <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: gyro.modifierY, caption: true}' />
+            </div>
+        </ng-container>
+    </ng-container>
 </div>
+
+<!-- HELP BUTTON SENSITIVITY MODIFIER -->
+<ng-container>
+    <dialog id='dialog-help-gyro-modifier'>
+        <h3>Button sensitivity modifier</h3>
+        <p>While you hold the chosen button, the gyro uses these sensitivities instead of the normal ones.</p>
+        <p>The button still does its usual actions. This affects the mouse gyro, not SInput gyro.</p>
+        <div class='buttons'>
+            <button (click)='hideDialogHelp()'>Makes sense</button>
+        </div>
+    </dialog>
+</ng-container>
 
 <!-- HELP GYRO SENSITIVITY -->
 <ng-container>
@@ -906,7 +973,7 @@ Copyright (C) 2023, Input Labs Oy.
                 <app-input-number
                     *ngIf='!isSensEditRatio(axis)'
                     [value]='axis.precise'
-                    (live)='setPreciseLive($event)'
+                    (live)='setPreciseLive(axis, $event)'
                     (update)='setPrecise(axis, $event)'
                     [min]='getPreciseBounds(axis).min'
                     [max]='getPreciseBounds(axis).max'
@@ -924,7 +991,7 @@ Copyright (C) 2023, Input Labs Oy.
                 <app-input-number
                     *ngIf='isSensEditRatio(axis)'
                     [value]='getRatio(axis)'
-                    (live)='setRatioLive($event)'
+                    (live)='setRatioLive(axis, $event)'
                     (update)='setRatio(axis, $event)'
                     [min]='getRatioBounds(axis).min'
                     [max]='getRatioBounds(axis).max'

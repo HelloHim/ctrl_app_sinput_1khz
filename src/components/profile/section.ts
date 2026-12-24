@@ -459,10 +459,10 @@ export class SectionComponent {
     axis.sensFine = 0
     await this.saveAxis(axis)
     if (axis.sectionIndex == SectionIndex.GYRO_X) {
-      const vertical = this.getGyroVertical()
+      const vertical = this.getVerticalFor(axis)
       if (vertical.relative) {
         vertical.precise = preciseFromRatio(axis.sens, vertical.ratio)
-        await this.webusb.trySetSection(this.profileIndex, vertical)
+        await this.saveAxis(vertical)
       }
     }
   }
@@ -473,6 +473,7 @@ export class SectionComponent {
   // edited follows live (sensLive is the vertical value in thousandths while
   // a button is held).
   sensLive: number | null = null
+  sensLiveAxis?: CtrlGyroAxis
 
   isGyroVertical = (axis: CtrlGyroAxis) => axis.sectionIndex == SectionIndex.GYRO_Y
 
@@ -488,16 +489,43 @@ export class SectionComponent {
     return profile.gyroY
   }
 
-  getHorizontal() {
+  // The button modifier has a pair of sensitivities of its own.
+  isModifierAxis(axis: CtrlGyroAxis) {
+    if (!(this.section instanceof CtrlGyro)) return false
+    return axis === this.section.modifierX || axis === this.section.modifierY
+  }
+
+  getVerticalFor(axis: CtrlGyroAxis) {
+    return this.isModifierAxis(axis) ? this.getSectionAsGyro().modifierY : this.getGyroVertical()
+  }
+
+  // The horizontal sensitivity that goes with a vertical one.
+  getHorizontal(axis: CtrlGyroAxis) {
+    if (this.isModifierAxis(axis)) return this.getSectionAsGyro().modifierX.sens || 100
     const profile = this.profiles.getProfile(this.profileIndex) as Profile
     return profile.gyroX.sens || 100
+  }
+
+  // Starts from the normal sensitivities, so turning it on changes nothing
+  // until a value is edited.
+  toggleModifier(gyro: CtrlGyro) {
+    gyro.modifierEnabled = !gyro.modifierEnabled
+    const untouched = gyro.modifierButton == 0 &&
+      gyro.modifierX.sens == 100 && gyro.modifierY.precise == 1000
+    if (gyro.modifierEnabled && untouched) {
+      gyro.modifierX.sens = this.getGyroHorizontal().sens || 100
+      gyro.modifierY.precise = this.getGyroVertical().precise
+      gyro.modifierY.relative = this.getGyroVertical().relative
+      gyro.modifierY.ratio = this.getGyroVertical().ratio
+    }
+    this.save()
   }
 
   // Bounds in display units (what the number shows).
   getSensBounds(axis: CtrlGyroAxis) {
     let bounds: Bounds = { min: SENS_MIN, max: SENS_MAX }
     if (axis.sectionIndex == SectionIndex.GYRO_X) {
-      const vertical = this.getGyroVertical()
+      const vertical = this.getVerticalFor(axis)
       bounds = vertical.relative
         ? horizontalBoundsRelative(vertical.ratio, axis.sens)
         : horizontalBoundsAbsolute(vertical.precise, axis.sens)
@@ -506,33 +534,40 @@ export class SectionComponent {
   }
 
   getPreciseBounds(axis: CtrlGyroAxis) {
-    const bounds = preciseBounds(this.getHorizontal(), axis.precise)
+    const bounds = preciseBounds(this.getHorizontal(axis), axis.precise)
     return { min: bounds.min / 1000, max: bounds.max / 1000 }
   }
 
   getRatioBounds(axis: CtrlGyroAxis) {
-    const bounds = ratioBounds(this.getHorizontal(), this.getRatio(axis))
+    const bounds = ratioBounds(this.getHorizontal(axis), this.getRatio(axis))
     return { min: bounds.min / 100, max: bounds.max / 100 }
   }
 
   // The stored ratio, or the one worked out from the value when absolute.
   getRatio(axis: CtrlGyroAxis) {
     if (axis.relative && axis.ratio) return axis.ratio
-    return ratioFromPrecise(this.getHorizontal(), axis.precise)
+    return ratioFromPrecise(this.getHorizontal(axis), axis.precise)
   }
 
-  getPreciseShown = (axis: CtrlGyroAxis) => formatPrecise(this.sensLive ?? axis.precise)
+  getLive = (axis: CtrlGyroAxis) => this.sensLiveAxis === axis ? this.sensLive : null
 
-  getRatioShown = (axis: CtrlGyroAxis) => formatRatio(
-    this.sensLive == null ? this.getRatio(axis) : ratioFromPrecise(this.getHorizontal(), this.sensLive)
-  )
+  getPreciseShown = (axis: CtrlGyroAxis) => formatPrecise(this.getLive(axis) ?? axis.precise)
 
-  setPreciseLive(value: number) {
+  getRatioShown = (axis: CtrlGyroAxis) => {
+    const live = this.getLive(axis)
+    return formatRatio(
+      live == null ? this.getRatio(axis) : ratioFromPrecise(this.getHorizontal(axis), live)
+    )
+  }
+
+  setPreciseLive(axis: CtrlGyroAxis, value: number) {
+    this.sensLiveAxis = axis
     this.sensLive = Math.round(value)
   }
 
-  setRatioLive(value: number) {
-    this.sensLive = preciseFromRatio(this.getHorizontal(), Math.round(value))
+  setRatioLive(axis: CtrlGyroAxis, value: number) {
+    this.sensLiveAxis = axis
+    this.sensLive = preciseFromRatio(this.getHorizontal(axis), Math.round(value))
   }
 
   setPrecise(axis: CtrlGyroAxis, value: number) {
@@ -543,7 +578,7 @@ export class SectionComponent {
 
   setRatio(axis: CtrlGyroAxis, value: number) {
     axis.ratio = Math.round(value)
-    axis.precise = preciseFromRatio(this.getHorizontal(), axis.ratio)
+    axis.precise = preciseFromRatio(this.getHorizontal(axis), axis.ratio)
     this.sensLive = null
     this.saveAxis(axis)
   }
@@ -586,6 +621,7 @@ export class SectionComponent {
   // The sensitivity can be edited from the gyro settings too, so an axis is
   // saved by itself and not as the section of the page.
   saveAxis = async (axis: CtrlGyroAxis) => {
+    if (this.isModifierAxis(axis)) return this.save()
     await this.webusb.trySetSection(this.profileIndex, axis)
   }
 
