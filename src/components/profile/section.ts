@@ -605,7 +605,37 @@ export class SectionComponent {
     this.saveAxis(axis)
   }
 
-  getGyroQuickApplyPresets = () => GYRO_QUICK_APPLY
+  // Clearing is the Off choice of the mouse gyro. The absolute axis mode has
+  // no such choice, so it keeps the preset.
+  getGyroQuickApplyPresets = () => (
+    this.getSectionAsGyro().mode == GyroMode.AXIS_ABSOLUTE ? GYRO_QUICK_APPLY : GYRO_MOUSE_PRESETS
+  )
+
+  mouseGyroChoices: {value: MouseGyro, label: string, icon: string}[] = [
+    { value: 'local', label: 'Local', icon: 'sports_esports' },
+    { value: 'world', label: 'World', icon: 'public' },
+    { value: 'off', label: 'Off', icon: 'block' },
+  ]
+
+  getMouseGyro(gyro: CtrlGyro): MouseGyro {
+    if (gyro.worldSpace) return 'world'
+    const profile = this.profiles.getProfile(this.profileIndex) as Profile
+    const bound = [profile.gyroX, profile.gyroY, profile.gyroZ].some((axis) => (
+      axis.actions.some((group) => group.asArray().some((action) => action != 0))
+    ))
+    return bound ? 'local' : 'off'
+  }
+
+  // World ignores the axis bindings, so they are kept for going back to local.
+  // Off removes them. SInput gyro is not affected by any of these.
+  async setMouseGyro(gyro: CtrlGyro, choice: MouseGyro) {
+    gyro.worldSpace = choice == 'world'
+    await this.save()
+    if (choice == 'off') await this.quickApplyGyro(GYRO_CLEAR)
+    else if (choice == 'local' && this.getMouseGyro(gyro) == 'off') {
+      await this.quickApplyGyro(GYRO_MOUSE_PRESETS[0])
+    }
+  }
 
   // Binds or unbinds the gyro axes to the mouse. Yaw and roll both move the
   // mouse horizontally and pitch moves it vertically. The gyro mode is not
@@ -710,6 +740,8 @@ const QUICK_APPLY_RIGHT: QuickApply[] = [
   },
 ]
 
+type MouseGyro = 'local' | 'world' | 'off'
+
 // Gyro quick apply presets: what each axis (x yaw, y pitch, z roll) does.
 // Pitch is always bound to the mouse, except by Clear.
 type GyroAxisPreset = 'mouse' | 'none'
@@ -721,9 +753,11 @@ interface GyroQuickApply {
 const GYRO_QUICK_APPLY: GyroQuickApply[] = [
   { label: 'Yaw', icon: 'explore', axes: ['mouse', 'mouse', 'none'] },
   { label: 'Roll', icon: 'screen_rotation', axes: ['none', 'mouse', 'mouse'] },
-  { label: 'Local', icon: 'sports_esports', axes: ['mouse', 'mouse', 'mouse'] },
+  { label: 'Both', icon: 'sports_esports', axes: ['mouse', 'mouse', 'mouse'] },
   { label: 'Clear', icon: 'backspace', axes: ['none', 'none', 'none'] },
 ]
+const GYRO_CLEAR = GYRO_QUICK_APPLY.find((preset) => preset.label == 'Clear')!
+const GYRO_MOUSE_PRESETS = GYRO_QUICK_APPLY.filter((preset) => preset !== GYRO_CLEAR)
 // Mouse actions (negative, positive) and label of each gyro axis.
 const GYRO_AXIS_MOUSE = [
   { negative: HID.MOUSE_X_NEG, positive: HID.MOUSE_X, label: 'Mouse Yaw' },

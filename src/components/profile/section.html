@@ -764,6 +764,39 @@ Copyright (C) 2023, Input Labs Oy.
 <div *ngIf='sectionIsGyro() && getSectionAsGyro() as gyro'>
     <h2>{{getSectionTitle()}}</h2>
     <div class='block'>
+        <div class='subtitle'>
+            SInput gyro:
+            <div class='material' (click)='showDialogHelp("sinput-gyro")'>live_help</div>
+        </div>
+        <div class='island'>
+            <div class='iconaction'>
+                <span class='name'>Enabled</span>
+                <span class='material' [class.sinput]='gyro.sinputGyro' (click)='gyro.sinputGyro=!gyro.sinputGyro; save()'>
+                    {{gyro.sinputGyro ? 'check_box' : 'check_box_outline_blank'}}
+                </span>
+            </div>
+            <div class='iconaction' *ngIf='gyro.sinputGyro && gyro.mode != GyroMode.AXIS_ABSOLUTE'>
+                <span class='name'>Match gyro engage button</span>
+                <span class='material' [class.sinput]='gyro.sinputFollow' (click)='gyro.sinputFollow=!gyro.sinputFollow; save()'>
+                    {{gyro.sinputFollow ? 'check_box' : 'check_box_outline_blank'}}
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class='block' *ngIf='gyro.mode != GyroMode.AXIS_ABSOLUTE'>
+        <div class='subtitle'>Mouse gyro mode:</div>
+        <div class='quickapply'>
+            <div
+                *ngFor='let choice of mouseGyroChoices'
+                [class.active]='getMouseGyro(gyro) == choice.value'
+                (click)='setMouseGyro(gyro, choice.value)'
+                >
+                <span class='material'>{{choice.icon}}</span>
+                {{choice.label}}
+            </div>
+        </div>
+    </div>
+    <div class='block' *ngIf="gyro.mode == GyroMode.AXIS_ABSOLUTE || getMouseGyro(gyro) == 'local'">
         <div class='subtitle'>Quick apply:</div>
         <div class='quickapply'>
             <div
@@ -773,6 +806,23 @@ Copyright (C) 2023, Input Labs Oy.
                 >
                 <span class='material'>{{preset.icon}}</span>
                 {{preset.label}}
+            </div>
+        </div>
+    </div>
+    <div class='block' *ngIf="gyro.mode != GyroMode.AXIS_ABSOLUTE && getMouseGyro(gyro) == 'world'">
+        <div class='subtitle'>Mouse gyro invert:</div>
+        <div class='island'>
+            <div class='iconaction'>
+                <span class='name'>Invert X</span>
+                <span class='material' [class.on]='gyro.worldInvertX' (click)='gyro.worldInvertX=!gyro.worldInvertX; save()'>
+                    {{gyro.worldInvertX ? 'check_box' : 'check_box_outline_blank'}}
+                </span>
+            </div>
+            <div class='iconaction'>
+                <span class='name'>Invert Y</span>
+                <span class='material' [class.on]='gyro.worldInvertY' (click)='gyro.worldInvertY=!gyro.worldInvertY; save()'>
+                    {{gyro.worldInvertY ? 'check_box' : 'check_box_outline_blank'}}
+                </span>
             </div>
         </div>
     </div>
@@ -822,26 +872,6 @@ Copyright (C) 2023, Input Labs Oy.
                 <option [value]='getPins().START_1'>Start</option>
                 <option [value]='getPins().START_2'>Start (2)</option>
             </select>
-        </div>
-    </div>
-    <div class='block'>
-        <div class='subtitle'>
-            SInput gyro:
-            <div class='material' (click)='showDialogHelp("sinput-gyro")'>live_help</div>
-        </div>
-        <div class='island'>
-            <div class='iconaction'>
-                <span class='name'>Enabled</span>
-                <span class='material' [class.sinput]='gyro.sinputGyro' (click)='gyro.sinputGyro=!gyro.sinputGyro; save()'>
-                    {{gyro.sinputGyro ? 'check_box' : 'check_box_outline_blank'}}
-                </span>
-            </div>
-            <div class='iconaction' *ngIf='gyro.sinputGyro && gyro.mode != GyroMode.AXIS_ABSOLUTE'>
-                <span class='name'>Follow gyro mode</span>
-                <span class='material' [class.sinput]='gyro.sinputFollow' (click)='gyro.sinputFollow=!gyro.sinputFollow; save()'>
-                    {{gyro.sinputFollow ? 'check_box' : 'check_box_outline_blank'}}
-                </span>
-            </div>
         </div>
     </div>
     <div class='block' *ngIf='gyro.mode != GyroMode.AXIS_ABSOLUTE'>
@@ -944,7 +974,7 @@ Copyright (C) 2023, Input Labs Oy.
         <p>This is separate from the mouse gyro, which moves the cursor from the controller itself.</p>
         <p>Turn this off if you use the mouse gyro. Running both can lower the polling rate.</p>
         <hr>
-        <p><b>Follow gyro mode</b> only sends SInput gyro when the gyro mode above has gyro active.</p>
+        <p><b>Match gyro engage button</b> only sends SInput gyro while the gyro mode and engage button below have gyro active.</p>
         <div class='buttons'>
             <button (click)='hideDialogHelp()'>Makes sense</button>
         </div>

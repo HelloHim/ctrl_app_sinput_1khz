@@ -68,8 +68,88 @@
         margin: -1px
         pointer-events: none
 
+    // Fills the gyro box while the mouse gyro is in world space.
+    .fixed_aspect>div.worldgyro
+        position: relative
+        display: flex
+        align-items: center
+        justify-content: center
+        margin: 2px
+        padding: 0 !important  // The grid cells are indented otherwise.
+        background-color: hsl(0deg, 0%, 15%)
+        .title
+            position: absolute
+            top: 6px
+            left: 10px
+            display: flex
+            align-items: center
+            gap: 6px
+            font-size: 12px
+            font-weight: bold
+            color: $green
+            .material
+                font-size: 17px
+        .cards
+            display: flex
+            gap: 12px
+            width: 100%
+            height: 54%
+            padding: 0 7%
+        button
+            flex: 1
+            min-width: 0
+            display: flex
+            flex-direction: column
+            align-items: center
+            justify-content: center
+            gap: 4px
+            border: 2px solid black
+            border-radius: 8px
+            background-color: black
+            color: hsl(0deg, 0%, 55%)
+            font-family: inherit
+            cursor: pointer
+            &:hover
+                border-color: hsl(0deg, 0%, 55%)
+                background-color: hsl(0deg, 0%, 11%)
+                .state
+                    color: hsl(0deg, 0%, 87%)
+            &.inverted
+                border-color: $green
+                color: $green
+                .state
+                    color: $green
+                &:hover
+                    border-color: color-mix(in srgb, $green 55%, white)
+                    background-color: color-mix(in srgb, $green 18%, black)
+        .axis
+            display: flex
+            align-items: center
+            gap: 8px
+            font-size: 24px
+            font-weight: bold
+            color: white
+            line-height: 1
+            svg
+                width: 26px
+                height: 26px
+                fill: none
+                stroke: hsl(0deg, 0%, 55%)
+                stroke-width: 2
+                stroke-linecap: round
+                stroke-linejoin: round
+        .inverted svg
+            stroke: $green
+        .state
+            font-size: 11px
+            font-weight: bold
+        &.inherited .cards
+            opacity: 0.35
+
     // Shown in the gyro box while the profile sends SInput gyro.
     .sinput-indicator
+        position: relative  // Above the world space gyro box.
+        z-index: 1
         display: flex
         align-items: center
         justify-content: flex-end

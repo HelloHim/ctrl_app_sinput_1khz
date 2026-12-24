@@ -197,6 +197,26 @@ export class ProfileComponent {
     this.selected = this.getProfile().settingsGyro
   }
 
+  // In world space the gyro box shows the inversion of each direction instead
+  // of bindings, as those are not used.
+  showWorldGyro() {
+    const gyro = this.getProfile().settingsGyro
+    return gyro.worldSpace &&
+      gyro.mode != GyroMode.OFF && gyro.mode != GyroMode.AXIS_ABSOLUTE
+  }
+
+  worldAxes = [
+    { name: 'X', key: 'worldInvertX', arrows: 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4' },
+    { name: 'Y', key: 'worldInvertY', arrows: 'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4' },
+  ] as const
+
+  async toggleWorldInvert(key: 'worldInvertX' | 'worldInvertY') {
+    if (this.loading) return
+    const gyro = this.getProfile().settingsGyro
+    gyro[key] = !gyro[key]
+    await this.webusb.trySetSection(this.slot, gyro)
+  }
+
   getSelected() {
     return this.selected as CtrlSection
   }
@@ -341,7 +361,7 @@ export class ProfileComponent {
       ])
     }
     let gyroAxis: any = []
-    if (gyro.mode != GyroMode.OFF) {
+    if (gyro.mode != GyroMode.OFF && !this.showWorldGyro()) {
       gyroAxis = [
         this.getMapping(profile.gyroX),
         this.getMapping(profile.gyroY),
