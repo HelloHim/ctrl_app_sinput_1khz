@@ -192,8 +192,21 @@ export function sectionIsAnalog(section: SectionIndex) {
   return sectionIsThumbtickDirection(section) || sectionIsGyroAxis(section)
 }
 
+// Text ends at the first zero. What follows can be leftover memory, and so can
+// a whole field of an input that was never given a label.
 function string_from_slice(buffer: Uint8Array, start: number, end: number) {
-  return new TextDecoder().decode(buffer.slice(start, end)).replace(/\0/g, '')
+  const bytes = buffer.slice(start, end)
+  const zero = bytes.indexOf(0)
+  const text = new TextDecoder().decode(zero < 0 ? bytes : bytes.slice(0, zero))
+  const whole = text.replace(/\uFFFD+$/, '')  // A character cut by the field size.
+  return /[\u0000-\u001F\uFFFD]/.test(whole) ? '' : whole
+}
+
+// Actions end at the first zero too, as the controller reads them.
+function actions_from_slice(data: number[], start: number) {
+  const slice = data.slice(start, start + 4)
+  const zero = slice.indexOf(0)
+  return new ActionGroup(zero < 0 ? slice : slice.map((x, i) => i < zero ? x : 0))
 }
 
 function string_to_buffer(size: number, str: string) {
@@ -501,20 +514,23 @@ export class CtrlButton extends CtrlSection {
 
   static override decode(buffer: Uint8Array) {
     const data = Array.from(buffer)
+    const mode = data[6]
+    // Slots the mode does not use can hold leftover memory, so they are read as
+    // empty. Otherwise it shows up as bindings and labels nobody set.
+    const secondary = Boolean(mode & (ButtonMode.HOLD | ButtonMode.STICKY))
+    const terciary = Boolean(mode & ButtonMode.DOUBLE)
+    const actions = (used: boolean, start: number) => (
+      used ? actions_from_slice(data, start) : ActionGroup.empty(4)
+    )
+    const label = (used: boolean, start: number) => (
+      used ? string_from_slice(buffer, start, start + 14) : ''
+    )
     return new CtrlButton(
       data[4],  // ProfileIndex.
       data[5],  // SectionIndex.
-      data[6],  // Mode.
-      [
-        new ActionGroup(data.slice(7, 11)),  // Actions 0.
-        new ActionGroup(data.slice(11, 15)), // Actions 1.
-        new ActionGroup(data.slice(15, 19)), // Actions 2.
-      ],
-      [
-        string_from_slice(buffer, 19, 33),  // Label 0.
-        string_from_slice(buffer, 33, 47),  // Label 1.
-        string_from_slice(buffer, 47, 61),  // Label 2.
-      ],
+      mode,
+      [actions(true, 7), actions(secondary, 11), actions(terciary, 15)],
+      [label(true, 19), label(secondary, 33), label(terciary, 47)],
       data[61] == 1,  // Turbo.
     )
   }
@@ -551,11 +567,11 @@ export class CtrlRotary extends CtrlSection {
       data[4],  // ProfileIndex.
       data[5],  // SectionIndex.
       [
-        new ActionGroup(data.slice(6, 10)),  // Actions
-        new ActionGroup(data.slice(10, 14)), // Actions
-        new ActionGroup(data.slice(14, 18)), // Actions
-        new ActionGroup(data.slice(18, 22)), // Actions
-        new ActionGroup(data.slice(22, 26)), // Actions
+        actions_from_slice(data, 6),  // Actions
+        actions_from_slice(data, 10), // Actions
+        actions_from_slice(data, 14), // Actions
+        actions_from_slice(data, 18), // Actions
+        actions_from_slice(data, 22), // Actions
       ],
       [
         string_from_slice(buffer, 26, 40), // Label
@@ -838,8 +854,8 @@ export class CtrlGyroAxis extends CtrlSection {
       data[4],  // ProfileIndex.
       data[5],  // SectionIndex.
       [
-        new ActionGroup(data.slice(6, 10)),   // Action negative.
-        new ActionGroup(data.slice(10, 14)),  // Action positive.
+        actions_from_slice(data, 6),   // Action negative.
+        actions_from_slice(data, 10),  // Action positive.
       ],
       data[14] <= 128 ? data[14] : data[14]-256,  // Min angle (unsigned to signed).
       data[15] <= 128 ? data[15] : data[15]-256,  // Max angle (unsigned to signed).
