@@ -21,6 +21,7 @@ import { HID, isAxis, SINPUT_NAMES } from 'lib/hid'
 export class MapperComponent {
   @Input() section!: CtrlSection
   @Input() analog: boolean = false
+  @Input() layerActions: 'all' | 'toggle' | 'none' = 'none'
   @Input() save!: () => Promise<void>
   @Input() getActions!: () => ActionGroup[]
   dialogKeyPicker: any
@@ -48,7 +49,18 @@ export class MapperComponent {
     {action: HID.SINPUT_MISC_4, label: '4', note: 'M3 / R-stick touch'},
   ]
 
+  layerKeys = [
+    {action: HID.LAYER_HOLD_ALPHA, label: 'Hold α', layer: 1, hold: true},
+    {action: HID.LAYER_HOLD_BETA, label: 'Hold β', layer: 2, hold: true},
+    {action: HID.LAYER_TOGGLE_ALPHA, label: 'Toggle α', layer: 1, hold: false},
+    {action: HID.LAYER_TOGGLE_BETA, label: 'Toggle β', layer: 2, hold: false},
+  ]
+
   constructor() {}
+
+  getLayerKeys() {
+    return this.layerKeys.filter((key) => this.layerActions == 'all' || !key.hold)
+  }
 
   sectionIsMeta = () => this.section instanceof CtrlSectionMeta
   sectionIsButton = () => this.section instanceof CtrlButton && !(this.section instanceof CtrlHome)

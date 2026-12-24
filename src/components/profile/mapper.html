@@ -316,6 +316,22 @@
         </div>
     </div>
 
+    <div class='layerkeys' *ngIf="layerActions != 'none'">
+        <div class='brand'>
+            <span class='material'>layers</span>
+            <span class='name'>LAYERS</span>
+        </div>
+        <div class='row'>
+            <div *ngFor='let k of getLayerKeys()' class='key layer{{k.layer}}' [class.bound]='pickCls(k.action)' (click)='pick(k.action)'>
+                <span class='material'>{{k.hold ? 'layers' : 'toggle_on'}}</span>
+                {{k.label}}
+            </div>
+        </div>
+        <div class='note'>
+            <span *ngIf="layerActions == 'all'">Hold: on while held. </span>Toggle: press for on, press again for off.
+        </div>
+    </div>
+
     <div class='close buttons'>
         <button (click)='hideDialog()'>Close</button>
     </div>

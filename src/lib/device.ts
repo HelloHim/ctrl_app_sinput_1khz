@@ -5,6 +5,7 @@ import { AsyncSubject } from 'rxjs'
 import { HID } from 'lib/hid'
 import { timeoutPromise } from 'lib/delay'
 import { Profiles } from 'lib/profiles'
+import { slotLayer } from 'lib/layers'
 import { delay } from 'lib/delay'
 import { Tunes, PresetWithValues } from 'lib/tunes'
 import {
@@ -314,7 +315,24 @@ export class Device {
     return Promise.race([responsePromise, timeout])
   }
 
-  async getConfig(index: ConfigIndex): Promise<PresetWithValues> {
+  // Config requests share one pending answer slot too.
+  private configQueue: Promise<unknown> = Promise.resolve()
+
+  private inConfigQueue<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.configQueue.then(task, task)
+    this.configQueue = run.catch(() => {})
+    return run
+  }
+
+  getConfig(index: ConfigIndex): Promise<PresetWithValues> {
+    return this.inConfigQueue(() => this.getConfigNow(index))
+  }
+
+  setConfig(index: ConfigIndex, preset: number, values: number[]): Promise<number> {
+    return this.inConfigQueue(() => this.setConfigNow(index, preset, values))
+  }
+
+  async getConfigNow(index: ConfigIndex): Promise<PresetWithValues> {
     this.pendingConfig = new AsyncSubject()
     const ctrlOut = new CtrlConfigGet(index)
     await this.send(ctrlOut)
@@ -330,7 +348,7 @@ export class Device {
     return Promise.race([responsePromise, timeout])
   }
 
-  async setConfig(index: ConfigIndex, preset: number, values: number[]): Promise<number> {
+  async setConfigNow(index: ConfigIndex, preset: number, values: number[]): Promise<number> {
     this.pendingConfig = new AsyncSubject()
     const ctrlOut = new CtrlConfigSet(index, preset, values)
     await this.send(ctrlOut)
@@ -472,7 +490,12 @@ export class Device {
   }
 
   async trySetSection(profileIndex: number, section: CtrlSection) {
-    return this.tryFetch(() => this.setSection(profileIndex, section))
+    const result = await this.tryFetch(() => this.setSection(profileIndex, section))
+    // An input saved in a layer is one the layer now overrides.
+    if (slotLayer(profileIndex) && section.sectionIndex != SectionIndex.META) {
+      await this.profiles.markLayerSection(profileIndex, section)
+    }
+    return result
   }
 
 }

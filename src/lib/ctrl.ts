@@ -43,6 +43,7 @@ export enum ConfigIndex {
   GYRO_USER_OFFSET,
   THUMBSTICK_SMOOTH_SAMPLES,
   ACTIVE_PROFILE,  // Read only.
+  LAYERS,  // Read only, how many extra layers a profile has.
 }
 
 export enum SectionIndex {
@@ -405,6 +406,8 @@ export class CtrlSectionMeta extends CtrlSection {
     public timeDouble = 0,  // Button timing in ms, zero is the default.
     public timeHold = 0,
     public timeHoldLong = 0,
+    // Sections a layer overrides, one bit each. Zero in the main layer.
+    public layerMask: number[] = Array(8).fill(0),
   ) {
     const payload = [profileIndex, sectionIndex, name]
     super(1, DeviceId.ALPAKKA, MessageType.SECTION_SHARE)
@@ -423,6 +426,7 @@ export class CtrlSectionMeta extends CtrlSection {
       data[34] | (data[35] << 8),  // Double press time.
       data[36] | (data[37] << 8),  // Hold time.
       data[38] | (data[39] << 8),  // Long hold time.
+      data.slice(40, 48),  // Layer mask.
     )
   }
 
@@ -441,6 +445,7 @@ export class CtrlSectionMeta extends CtrlSection {
       this.timeHold >> 8,
       this.timeHoldLong & 0xFF,
       this.timeHoldLong >> 8,
+      ...this.layerMask,
     ]
   }
 
@@ -453,6 +458,7 @@ export class CtrlSectionMeta extends CtrlSection {
     this.timeDouble = meta.timeDouble
     this.timeHold = meta.timeHold
     this.timeHoldLong = meta.timeHoldLong
+    this.layerMask = [...meta.layerMask]
   }
 }
 

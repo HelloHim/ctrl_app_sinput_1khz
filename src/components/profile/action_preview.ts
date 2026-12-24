@@ -4,7 +4,7 @@
 import { Component, Input } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { WebusbService } from 'services/webusb'
-import { HID, isAxis, isSinputAction, SINPUT_LABELS } from 'lib/hid'
+import { HID, isAxis, isSinputAction, isLayerAction, layerOfAction, SINPUT_LABELS } from 'lib/hid'
 import { ActionGroup } from 'lib/actions'
 import { CtrlButton, CtrlGyroAxis, CtrlRotary, CtrlHome, sectionIsAnalog } from 'lib/ctrl'
 
@@ -81,6 +81,7 @@ export class ButtonComponent {
 
   getText(action: number) {
     if (isSinputAction(action)) return SINPUT_LABELS[action]
+    if (isLayerAction(action)) return layerOfAction(action) == 1 ? 'α' : 'β'
     let label = HID[action]
     // Keys.
     label = label.replace('KEY_', '')
@@ -209,6 +210,10 @@ export class ButtonComponent {
       icon = hid == 'SINPUT_TOUCHPAD' ? 'touch_app' : hid == 'SINPUT_TOUCHPAD_TOUCH' ? 'fingerprint' : 'stadia_controller'
       showLabel = true
     }
+    if (hid.startsWith('LAYER_')) {
+      icon = hid.startsWith('LAYER_HOLD') ? 'layers' : 'toggle_on'
+      showLabel = true
+    }
     if (['KEY_LEFT', 'GAMEPAD_LEFT'].includes(hid)) icon = 'arrow_back'
     if (['KEY_RIGHT', 'GAMEPAD_RIGHT'].includes(hid)) icon = 'arrow_forward'
     if (['KEY_UP', 'GAMEPAD_UP'].includes(hid)) icon = 'arrow_upward'
@@ -224,6 +229,7 @@ export class ButtonComponent {
     if (hid.startsWith('SINPUT')) cls += ' circle sinput'
     if (hid.startsWith('GAMEPAD')) cls += ' circle'
     if (action == HID.PROC_HOME_GAMEPAD) cls += ' circle'
+    if (isLayerAction(action)) cls += ' square round layerkey layer' + layerOfAction(action)
     if (icon.icon && !icon.showLabel) cls += ' icon fixed'
     if (!icon.icon && text.length == 1) cls += ' fixed'
     if (this.section instanceof CtrlButton) {

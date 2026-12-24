@@ -6,13 +6,16 @@ import { CommonModule } from '@angular/common'
 import { ActivatedRoute } from '@angular/router'
 import { WebusbService } from 'services/webusb'
 import { ButtonComponent } from 'components/profile/action_preview'
-import { SectionComponent } from 'components/profile/section'
+import { SectionComponent, sectionTitles } from 'components/profile/section'
 import { LedComponent, getProfileLed } from 'components/led/led'
 import { CtrlSection, CtrlSectionMeta, CtrlButton, CtrlRotary, CtrlGyroAxis } from 'lib/ctrl'
 import { ThumbstickMode, GyroMode } from 'lib/ctrl'
 import { sectionIsGyroAxis, sectionIsHome } from 'lib/ctrl'
 import { SectionIndex } from 'lib/ctrl'
 import { Device } from 'lib/device'
+import {
+  LAYER_NAMES, LAYER_GLYPHS, layerSlot, layerTriggers, isLockedInLayers, maskIndexes,
+} from 'lib/layers'
 
 @Component({
   selector: 'app-profile',
@@ -36,6 +39,13 @@ export class ProfileComponent {
   @ViewChild('section') section!: SectionComponent;
   // Clicks are ignored until the profile has been read.
   loading = true
+  // Layer being shown and edited, 0 is the main one.
+  layer = 0
+  layerChoices = [0, 1, 2]
+  LAYER_NAMES = LAYER_NAMES
+  LAYER_GLYPHS = LAYER_GLYPHS
+  sectionTitles = sectionTitles
+  clearArmed = false  // The clear layer button asks twice.
 
   constructor(
     private activatedRoute: ActivatedRoute,
@@ -43,6 +53,7 @@ export class ProfileComponent {
   ) {
     activatedRoute.data.subscribe((data) => {
       this.profileIndex = data['index']
+      this.layer = 0
     })
   }
 
@@ -74,11 +85,104 @@ export class ProfileComponent {
   async tryFetchProfile() {
     console.log('tryFetchProfile', this.profileIndex)
     const profiles = this.webusb.selectedDevice!.profiles
+    // Asked again, as the controller behind a dongle may have been updated.
+    profiles.layersChecked = false
     await profiles.fetchProfile(this.profileIndex, false)
   }
 
+  getProfiles() {
+    return this.webusb.selectedDevice!.profiles
+  }
+
+  // Profile index of the layer being shown, as used to read and write it.
+  get slot() {
+    return layerSlot(this.profileIndex, this.layer)
+  }
+
   getProfile() {
-    return this.webusb.selectedDevice!.profiles.getProfile(this.profileIndex)
+    return this.getProfiles().getProfile(this.slot)
+  }
+
+  getMainProfile() {
+    return this.getProfiles().getProfile(this.profileIndex)
+  }
+
+  // Layers need firmware that has them, and the home profile has none.
+  showLayers() {
+    return this.profileIndex != 0 && this.getProfiles().layersSupported
+  }
+
+  setLayer(layer: number) {
+    if (this.loading) return
+    const sectionIndex = this.selected.sectionIndex
+    this.layer = layer
+    this.clearArmed = false
+    // Built again, as the main layer may have changed since.
+    if (layer) this.getProfiles().buildLayerView(this.slot)
+    this.selectSection(sectionIndex)
+  }
+
+  // Keeps the same input selected, for example across layers.
+  selectSection(sectionIndex: SectionIndex) {
+    const section = this.getProfile().getSections().find((x) => x.sectionIndex == sectionIndex)
+    if (section) this.selected = section as CtrlSection
+    else this.setSelectedMeta()
+  }
+
+  isLocked(sectionIndex: SectionIndex, layer = this.layer) {
+    return Boolean(layer) && isLockedInLayers(this.getMainProfile(), sectionIndex)
+  }
+
+  isChanged(sectionIndex: SectionIndex) {
+    return Boolean(this.layer) && !this.isLocked(sectionIndex) &&
+      this.getProfiles().layerHasSection(this.slot, sectionIndex)
+  }
+
+  // Inputs a layer has of its own.
+  getChanges(layer = this.layer): SectionIndex[] {
+    const state = this.getProfiles().layers[layerSlot(this.profileIndex, layer)]
+    if (!state) return []
+    return maskIndexes(state.meta.layerMask).filter((x) => !this.isLocked(x, layer))
+  }
+
+  getLayerStatus(layer: number) {
+    if (!layer) return 'The base'
+    const count = this.getChanges(layer).length
+    if (!count) return 'Same as main'
+    return count == 1 ? '1 change' : `${count} changes`
+  }
+
+  getTriggers() {
+    return layerTriggers(this.getMainProfile(), this.layer)
+  }
+
+  describeTrigger(trigger: ReturnType<typeof layerTriggers>[number]) {
+    const name = sectionTitles[trigger.sectionIndex]
+    const press = trigger.press ? trigger.press[0].toUpperCase() + trigger.press.slice(1) : ''
+    if (trigger.verb == 'Hold') {
+      return press ? `${press} and keep holding ${name}` : `Hold ${name}`
+    }
+    return `${press || 'Press'} ${name} to turn it on or off`
+  }
+
+  async useMain(sectionIndexes: SectionIndex[]) {
+    const selected = this.selected.sectionIndex
+    const reset = this.getProfiles().resetLayerSections(this.slot, sectionIndexes)
+    this.selectSection(selected)
+    await reset
+  }
+
+  clearLayer() {
+    if (!this.clearArmed) {
+      this.clearArmed = true
+      return
+    }
+    this.clearArmed = false
+    this.useMain(this.getChanges())
+  }
+
+  isSelectedMeta() {
+    return this.selected.sectionIndex == SectionIndex.META
   }
 
   setSelected(section: CtrlSection) {
@@ -145,6 +249,7 @@ export class ProfileComponent {
     let analog = false
     if (this.sectionCouldBeAnalog(section)) analog = true
     if (section.sectionIndex == this.selected?.sectionIndex) cls += ' selected'
+    cls += this.getLayerClass(section.sectionIndex)
     return {
       section,
       cls,
@@ -152,6 +257,12 @@ export class ProfileComponent {
       analog,
       click: () => this.setSelected(section),
     }
+  }
+
+  getLayerClass(sectionIndex: SectionIndex) {
+    if (!this.layer) return ''
+    if (this.isLocked(sectionIndex)) return ' locked'
+    return this.isChanged(sectionIndex) ? ' changed' : ' inherited'
   }
 
   getMappings() {
@@ -237,7 +348,8 @@ export class ProfileComponent {
         this.getMapping(profile.gyroZ),
       ]
     }
-    return [...buttons, ...gyroAxis, rotaryUp, rotaryDown, home]
+    const shownHome = this.layer ? [] : [home]  // Home has no layers.
+    return [...buttons, ...gyroAxis, rotaryUp, rotaryDown, ...shownHome]
   }
 
   // Required so change detection is working better is scenarios where the

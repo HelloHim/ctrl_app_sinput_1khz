@@ -3,7 +3,11 @@
 
 /// <reference types="w3c-web-usb" />
 
-import { MessageType, SectionIndex, CtrlGyro, CtrlGyroAxis, CtrlRotarySettings } from 'lib/ctrl'
+import { MessageType, SectionIndex, CtrlGyro, CtrlGyroAxis, CtrlRotarySettings, ConfigIndex } from 'lib/ctrl'
+import {
+  LayerState, LAYERS, LAYER_COUNT, layerSlot, slotLayer, slotProfile,
+  composeLayer, maskHas, maskSet, maskIndexes,
+} from 'lib/layers'
 import { Device } from 'lib/device'
 import { ActionGroup } from 'lib/actions'
 import { HID } from 'lib/hid'
@@ -19,6 +23,8 @@ import {
 } from 'lib/ctrl'
 
 const NUMBER_OF_PROFILES = 13  // Home + 12 builtin.
+// Bytes of each section in a profile file.
+const RECORD_SIZE = 60
 
 export class Profiles {
   device: Device
@@ -26,6 +32,11 @@ export class Profiles {
   syncedNames = false
   loaded: boolean[] = []
   fetching: (Promise<void> | undefined)[] = []
+  // Extra layers, by slot (see lib/layers).
+  layersSupported = false
+  layersChecked = false
+  layers: {[slot: number]: LayerState} = {}
+  views: {[slot: number]: Profile} = {}
 
   constructor(device: Device) {
     this.device = device
@@ -71,6 +82,7 @@ export class Profiles {
   async fetchProfileTimed(profileIndex: number, strict: boolean) {
     const start = performance.now()
     await this.fetchProfileSections(profileIndex, strict)
+    await this.fetchLayers(profileIndex)
     this.loaded[profileIndex] = true
     // Each section is one request to the controller, so this time is mostly
     // the controller's response latency.
@@ -170,8 +182,78 @@ export class Profiles {
     await this.fetchProfile(profileIndex, false)
   }
 
+  // With a layer slot, the profile as it is while that layer is on.
   getProfile(profileIndex: number) {
-    return this.profiles[profileIndex]
+    if (!slotLayer(profileIndex)) return this.profiles[profileIndex]
+    return this.views[profileIndex] ?? this.buildLayerView(profileIndex)
+  }
+
+  // Older firmware answers with zeros. It must never be sent a layer index, as
+  // it would take it for a profile that does not exist and write out of bounds.
+  async checkLayers() {
+    if (this.layersChecked) return this.layersSupported
+    try {
+      const share = await this.device.tryGetConfig(ConfigIndex.LAYERS)
+      this.layersSupported = share.presetIndex >= LAYER_COUNT && share.values[0] === 1
+      this.layersChecked = true
+    } catch (error) {
+      console.warn(error)
+    }
+    return this.layersSupported
+  }
+
+  async fetchLayers(profileIndex: number) {
+    // The home profile has no layers.
+    if (profileIndex == 0 || !await this.checkLayers()) return
+    for (const layer of LAYERS) {
+      const slot = layerSlot(profileIndex, layer)
+      const meta = await this.device.tryGetSection(slot, SectionIndex.META) as CtrlSectionMeta
+      const sections = new Map<number, CtrlSection>()
+      for (const index of maskIndexes(meta.layerMask)) {
+        sections.set(index, await this.device.tryGetSection(slot, index))
+      }
+      this.layers[slot] = {meta, sections}
+      delete this.views[slot]
+    }
+  }
+
+  buildLayerView(slot: number) {
+    const main = this.profiles[slotProfile(slot)]
+    this.views[slot] = composeLayer(main, this.layers[slot], slot)
+    return this.views[slot]
+  }
+
+  layerHasSection(slot: number, sectionIndex: SectionIndex) {
+    const state = this.layers[slot]
+    return Boolean(state && maskHas(state.meta.layerMask, sectionIndex))
+  }
+
+  async markLayerSection(slot: number, section: CtrlSection) {
+    const state = this.layers[slot]
+    if (!state) return
+    state.sections.set(section.sectionIndex, section)
+    if (maskHas(state.meta.layerMask, section.sectionIndex)) return
+    maskSet(state.meta.layerMask, section.sectionIndex, true)
+    await this.saveLayerMeta(slot)
+  }
+
+  // Makes inputs of a layer the same as in the main layer again.
+  async resetLayerSections(slot: number, sectionIndexes: SectionIndex[]) {
+    const state = this.layers[slot]
+    if (!state) return
+    for (const index of sectionIndexes) {
+      state.sections.delete(index)
+      maskSet(state.meta.layerMask, index, false)
+    }
+    this.buildLayerView(slot)
+    await this.saveLayerMeta(slot)
+  }
+
+  async saveLayerMeta(slot: number) {
+    const meta = this.layers[slot].meta
+    meta.profileIndex = slot
+    meta.sectionIndex = SectionIndex.META
+    await this.device.trySetSection(slot, meta)
   }
 
   // The optional remap changes the actions of the saved copy (not the profile
@@ -181,44 +263,79 @@ export class Profiles {
     const profile = this.profiles[profileIndex]
     const data:number[] = []
     for(const section of profile.getSections()) {
-      const sectionBinary = new Uint8Array(60)
-      const withActions = section as any
-      const original: ActionGroup[] | undefined = withActions.actions
-      if (remap && original) {
-        withActions.actions = original.map((group) => {
-          const mapped = group.asArray().map(remap)
-          return new ActionGroup([...mapped, ...Array(group.size - mapped.length).fill(0)])
-        })
+      data.push(...this.encodeRecord(section, remap))
+    }
+    // Layer inputs: section 0, the section data, and then which layer and
+    // section it is in the last byte.
+    for (const layer of LAYERS) {
+      const state = this.layers[layerSlot(profileIndex, layer)]
+      if (!state) continue
+      for (const index of maskIndexes(state.meta.layerMask)) {
+        const section = state.sections.get(index)
+        if (!section) continue
+        const record = this.encodeRecord(section, remap)
+        record[0] = SectionIndex.NONE
+        record[RECORD_SIZE - 1] = (layer << 6) | index
+        data.push(...record)
       }
-      const payload = section.payload().slice(1)  // Remove profile index.
-      if (remap && original) withActions.actions = original
-      for (let [i, value] of payload.entries()) {
-        sectionBinary[i] = value
-      }
-      data.push(...sectionBinary)
     }
     return new Uint8Array(data)
   }
 
+  // Section index and data, without the profile index.
+  encodeRecord(section: CtrlSection, remap?: (action: number) => number) {
+    const record = new Uint8Array(RECORD_SIZE)
+    const withActions = section as any
+    const original: ActionGroup[] | undefined = withActions.actions
+    if (remap && original) {
+      withActions.actions = original.map((group) => {
+        const mapped = group.asArray().map(remap)
+        return new ActionGroup([...mapped, ...Array(group.size - mapped.length).fill(0)])
+      })
+    }
+    const payload = section.payload().slice(1)  // Remove profile index.
+    if (remap && original) withActions.actions = original
+    for (let [i, value] of payload.entries()) {
+      record[i] = value
+    }
+    return record
+  }
+
+  decodeRecord(slot: number, record: number[] | Uint8Array) {
+    const data = [0, 0, MessageType.SECTION_SHARE, 0, slot, ...record]
+    return Ctrl.decode(new Uint8Array(data)) as CtrlSection
+  }
+
   async loadFromBlob(profileIndex: number, data: Uint8Array, refetch = true) {
     let sections: CtrlSection[] = []
-    for(let i=0; i<data.length; i+=60) {
-      const rawData = data.slice(i, i+60)
-      const sectionData = [
-        0,
-        0,
-        MessageType.SECTION_SHARE,
-        0,
-        profileIndex,
-        ...rawData,
-      ]
-      const section = Ctrl.decode(new Uint8Array(sectionData)) as CtrlSection
-      sections.push(section)
+    const layerSections: CtrlSection[] = []
+    for(let i=0; i<data.length; i+=RECORD_SIZE) {
+      const record = data.slice(i, i+RECORD_SIZE)
+      const tag = record[RECORD_SIZE - 1]
+      if (record[0] == SectionIndex.NONE && tag >> 6) {
+        const slot = layerSlot(profileIndex, tag >> 6)
+        const layerRecord = [tag & 63, ...record.slice(1, RECORD_SIZE - 1)]
+        layerSections.push(this.decodeRecord(slot, layerRecord))
+      } else {
+        sections.push(this.decodeRecord(profileIndex, record))
+      }
     }
     sections = this.upgradeFrom097(sections)
     for(let section of sections) {
       console.log('Section from blob', section)
       await this.device.trySetSection(profileIndex, section)
+    }
+    // The file replaces the whole profile, layers included.
+    if (profileIndex != 0 && await this.checkLayers()) {
+      await this.fetchLayers(profileIndex)
+      for (const layer of LAYERS) {
+        const slot = layerSlot(profileIndex, layer)
+        const used = maskIndexes(this.layers[slot].meta.layerMask)
+        if (used.length) await this.resetLayerSections(slot, used)
+      }
+      for (const section of layerSections) {
+        await this.device.trySetSection(section.profileIndex, section)
+      }
     }
     if (refetch) this.fetchProfile(profileIndex, true)
   }

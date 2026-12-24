@@ -19,6 +19,12 @@ export const PROC_INDEX_END = 255
 export enum HID {
   KEY_NONE = 0,
 
+  // Profile layers. They use values no key has.
+  LAYER_HOLD_ALPHA = 1,
+  LAYER_HOLD_BETA = 2,
+  LAYER_TOGGLE_ALPHA = 3,
+  LAYER_TOGGLE_BETA = 153,
+
   KEY_A = 4,
   KEY_B,
   KEY_C,
@@ -305,6 +311,19 @@ export const SINPUT_NAMES: {[action: number]: string} = {
 
 export function isSinputAction(action: HID) {
   return action >= HID.SINPUT_LEFT_PADDLE_1 && action <= HID.SINPUT_TOUCHPAD_TOUCH
+}
+
+export function isLayerAction(action: HID) {
+  return (
+    action == HID.LAYER_HOLD_ALPHA ||
+    action == HID.LAYER_HOLD_BETA ||
+    action == HID.LAYER_TOGGLE_ALPHA ||
+    action == HID.LAYER_TOGGLE_BETA
+  )
+}
+
+export function layerOfAction(action: HID) {
+  return action == HID.LAYER_HOLD_ALPHA || action == HID.LAYER_TOGGLE_ALPHA ? 1 : 2
 }
 
 export function isMouseAxis(action: HID) {

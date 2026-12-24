@@ -22,9 +22,10 @@ import {
   formatPrecise, formatRatio,
 } from 'lib/sensitivity'
 import { ThumbstickMode, GyroMode } from 'lib/ctrl'
-import { HID, isAxis, isMouseAxis, isScrollAxis, isGamepadAxis, isSinputAction } from 'lib/hid'
+import { HID, isAxis, isMouseAxis, isScrollAxis, isGamepadAxis, isSinputAction, isLayerAction, layerOfAction } from 'lib/hid'
 import { PinV0, PinV1 } from 'lib/pin'
 import { delay } from 'lib/delay'
+import { slotLayer, slotProfile } from 'lib/layers'
 import { ActionGroup } from 'lib/actions'
 import { plotCircle, plotRamp, plotRotation } from 'lib/plot'
 
@@ -290,22 +291,22 @@ export class SectionComponent {
   }
 
   thumbstickHasMouseAxis(thumbstick: CtrlThumbstick) {
-    const profile = this.profiles.profiles[this.profileIndex]
+    const profile = this.profiles.getProfile(this.profileIndex)
     return profile.thumbstickHasAxis(thumbstick, isMouseAxis)
   }
 
   thumbstickHasScrollAxis(thumbstick: CtrlThumbstick) {
-    const profile = this.profiles.profiles[this.profileIndex]
+    const profile = this.profiles.getProfile(this.profileIndex)
     return profile.thumbstickHasAxis(thumbstick, isScrollAxis)
   }
 
   thumbstickHasGamepadAxis(thumbstick: CtrlThumbstick) {
-    const profile = this.profiles.profiles[this.profileIndex]
+    const profile = this.profiles.getProfile(this.profileIndex)
     return profile.thumbstickHasAxis(thumbstick, isGamepadAxis)
   }
 
   thumbstickHasOneAnalogAction(thumbstick: CtrlThumbstick) {
-    const profile = this.profiles.profiles[this.profileIndex]
+    const profile = this.profiles.getProfile(this.profileIndex)
     const actions = profile.thumbstickGetActions(thumbstick)
     const actionsPrimary = [...actions.up[0], ...actions.down[0], ...actions.left[0], ...actions.right[0]]
     if (actionsPrimary.length !== 1) return false
@@ -314,7 +315,7 @@ export class SectionComponent {
   }
 
   thumbstickGetActionAngle(thumbstick: CtrlThumbstick) {
-    const profile = this.profiles.profiles[this.profileIndex]
+    const profile = this.profiles.getProfile(this.profileIndex)
     const actions = profile.thumbstickGetActions(thumbstick)
     if      (actions.up[0]   .length > 0) return 0
     else if (actions.right[0].length > 0) return 90
@@ -334,7 +335,7 @@ export class SectionComponent {
     if (is_cardinal) {
       const is_stick_left = sectionName.startsWith('LSTICK_')
       const is_stick_right = sectionName.startsWith('RSTICK_')
-      const profile = this.profiles.profiles[this.profileIndex]
+      const profile = this.profiles.getProfile(this.profileIndex)
       if (is_stick_left  && profile.settingsLStick.mode == ThumbstickMode.ROTATION) return false;
       if (is_stick_right && profile.settingsRStick.mode == ThumbstickMode.ROTATION) return false;
     }
@@ -345,6 +346,16 @@ export class SectionComponent {
     plotCircle(this)
     plotRamp(this)
     plotRotation(this)
+  }
+
+  // Layer switching actions the picker offers for the section. They are bound
+  // in the main layer only, and holding makes no sense on a scroll step.
+  getLayerActions(): 'all' | 'toggle' | 'none' {
+    if (!this.profiles.layersSupported) return 'none'
+    if (slotLayer(this.profileIndex) || !slotProfile(this.profileIndex)) return 'none'
+    if (this.sectionIsButton()) return 'all'
+    if (this.sectionIsRotary()) return 'toggle'
+    return 'none'
   }
 
   // Colors in the sidebar action selector.
@@ -358,6 +369,7 @@ export class SectionComponent {
       cls += ' analog'
     }
     if (isSinputAction(action)) cls += ' sinput'
+    if (isLayerAction(action)) cls += ' layer' + layerOfAction(action)
     return cls
   }
 
@@ -728,7 +740,7 @@ const DEFAULT_ROTATION_SENS_MOUSE = 300  // 30000.
 interface SectionTitles {
   [index: number]: string
 }
-const sectionTitles: SectionTitles = {
+export const sectionTitles: SectionTitles = {
   [SectionIndex.A]:                'Button A',
   [SectionIndex.B]:                'Button B',
   [SectionIndex.X]:                'Button X',
