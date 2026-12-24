@@ -21,7 +21,7 @@ import {
   preciseBounds, ratioBounds, horizontalBoundsRelative, horizontalBoundsAbsolute,
   formatPrecise, formatRatio,
 } from 'lib/sensitivity'
-import { ThumbstickMode, GyroMode } from 'lib/ctrl'
+import { ThumbstickMode, GyroMode, GyroSpace } from 'lib/ctrl'
 import { HID, isAxis, isMouseAxis, isScrollAxis, isGamepadAxis, isSinputAction, isLayerAction, layerOfAction } from 'lib/hid'
 import { PinV0, PinV1 } from 'lib/pin'
 import { delay } from 'lib/delay'
@@ -614,11 +614,13 @@ export class SectionComponent {
   mouseGyroChoices: {value: MouseGyro, label: string, icon: string}[] = [
     { value: 'local', label: 'Local', icon: 'sports_esports' },
     { value: 'world', label: 'World', icon: 'public' },
+    { value: 'player', label: 'Player', icon: 'person' },
     { value: 'off', label: 'Off', icon: 'block' },
   ]
 
   getMouseGyro(gyro: CtrlGyro): MouseGyro {
-    if (gyro.worldSpace) return 'world'
+    if (gyro.space == GyroSpace.WORLD) return 'world'
+    if (gyro.space == GyroSpace.PLAYER) return 'player'
     const profile = this.profiles.getProfile(this.profileIndex) as Profile
     const bound = [profile.gyroX, profile.gyroY, profile.gyroZ].some((axis) => (
       axis.actions.some((group) => group.asArray().some((action) => action != 0))
@@ -626,10 +628,11 @@ export class SectionComponent {
     return bound ? 'local' : 'off'
   }
 
-  // World ignores the axis bindings, so they are kept for going back to local.
-  // Off removes them. SInput gyro is not affected by any of these.
+  // World and player ignore the axis bindings, so they are kept for going back
+  // to local. Off removes them. SInput gyro is not affected by any of these.
   async setMouseGyro(gyro: CtrlGyro, choice: MouseGyro) {
-    gyro.worldSpace = choice == 'world'
+    gyro.space = choice == 'world' ? GyroSpace.WORLD :
+      choice == 'player' ? GyroSpace.PLAYER : GyroSpace.LOCAL
     await this.save()
     if (choice == 'off') await this.quickApplyGyro(GYRO_CLEAR)
     else if (choice == 'local' && this.getMouseGyro(gyro) == 'off') {
@@ -740,7 +743,7 @@ const QUICK_APPLY_RIGHT: QuickApply[] = [
   },
 ]
 
-type MouseGyro = 'local' | 'world' | 'off'
+type MouseGyro = 'local' | 'world' | 'player' | 'off'
 
 // Gyro quick apply presets: what each axis (x yaw, y pitch, z roll) does.
 // Pitch is always bound to the mouse, except by Clear.

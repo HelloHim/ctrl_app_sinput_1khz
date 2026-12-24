@@ -68,8 +68,8 @@
         margin: -1px
         pointer-events: none
 
-    // Fills the gyro box while the mouse gyro is in world space.
-    .fixed_aspect>div.worldgyro
+    // Fills the gyro box while the mouse gyro is in world or player space.
+    .fixed_aspect>div.spacegyro
         position: relative
         display: flex
         align-items: center
@@ -148,7 +148,7 @@
 
     // Shown in the gyro box while the profile sends SInput gyro.
     .sinput-indicator
-        position: relative  // Above the world space gyro box.
+        position: relative  // Above the world and player space gyro box.
         z-index: 1
         display: flex
         align-items: center

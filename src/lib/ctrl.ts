@@ -715,6 +715,12 @@ export class CtrlRotarySettings extends CtrlSection {
   }
 }
 
+export enum GyroSpace {
+  LOCAL,
+  WORLD,
+  PLAYER,
+}
+
 export class CtrlGyro extends CtrlSection {
   // Button sensitivity modifier: other sensitivities while a button is held.
   // Kept in the shape of the two gyro axes, so they are edited the same way.
@@ -723,12 +729,12 @@ export class CtrlGyro extends CtrlSection {
   modifierX = CtrlGyroAxis.modifier(SectionIndex.GYRO_X)
   modifierY = CtrlGyroAxis.modifier(SectionIndex.GYRO_Y)
 
-  // Mouse gyro in world space (gravity based) instead of the controller's own.
-  // It moves the mouse whatever the axes are bound to, so it has its own
-  // inversion.
-  worldSpace = false
-  worldInvertX = false
-  worldInvertY = false
+  // How the mouse gyro reads rotation. World and player space move the mouse
+  // whatever the axes are bound to, so they have an inversion of their own,
+  // shared by both.
+  space = GyroSpace.LOCAL
+  spaceInvertX = false
+  spaceInvertY = false
 
   constructor(
     public override profileIndex: number,
@@ -757,9 +763,9 @@ export class CtrlGyro extends CtrlSection {
     gyro.modifierY.precise = (data[14] | (data[15] << 8)) || 1000
     gyro.modifierY.relative = data[16] == 1
     gyro.modifierY.ratio = data[17] | (data[18] << 8)
-    gyro.worldSpace = data[19] == 1
-    gyro.worldInvertX = data[20] == 1
-    gyro.worldInvertY = data[21] == 1
+    gyro.space = data[19] || GyroSpace.LOCAL
+    gyro.spaceInvertX = data[20] == 1
+    gyro.spaceInvertY = data[21] == 1
     return gyro
   }
 
@@ -780,9 +786,9 @@ export class CtrlGyro extends CtrlSection {
       this.modifierY.relative ? 1 : 0,
       this.modifierY.ratio & 0xFF,
       this.modifierY.ratio >> 8,
-      Number(this.worldSpace),
-      Number(this.worldInvertX),
-      Number(this.worldInvertY),
+      Number(this.space),
+      Number(this.spaceInvertX),
+      Number(this.spaceInvertY),
     ]
   }
 }

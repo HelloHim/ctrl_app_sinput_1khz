@@ -809,19 +809,19 @@ Copyright (C) 2023, Input Labs Oy.
             </div>
         </div>
     </div>
-    <div class='block' *ngIf="gyro.mode != GyroMode.AXIS_ABSOLUTE && getMouseGyro(gyro) == 'world'">
+    <div class='block' *ngIf="gyro.mode != GyroMode.AXIS_ABSOLUTE && (getMouseGyro(gyro) == 'world' || getMouseGyro(gyro) == 'player')">
         <div class='subtitle'>Mouse gyro invert:</div>
         <div class='island'>
             <div class='iconaction'>
                 <span class='name'>Invert X</span>
-                <span class='material' [class.on]='gyro.worldInvertX' (click)='gyro.worldInvertX=!gyro.worldInvertX; save()'>
-                    {{gyro.worldInvertX ? 'check_box' : 'check_box_outline_blank'}}
+                <span class='material' [class.on]='gyro.spaceInvertX' (click)='gyro.spaceInvertX=!gyro.spaceInvertX; save()'>
+                    {{gyro.spaceInvertX ? 'check_box' : 'check_box_outline_blank'}}
                 </span>
             </div>
             <div class='iconaction'>
                 <span class='name'>Invert Y</span>
-                <span class='material' [class.on]='gyro.worldInvertY' (click)='gyro.worldInvertY=!gyro.worldInvertY; save()'>
-                    {{gyro.worldInvertY ? 'check_box' : 'check_box_outline_blank'}}
+                <span class='material' [class.on]='gyro.spaceInvertY' (click)='gyro.spaceInvertY=!gyro.spaceInvertY; save()'>
+                    {{gyro.spaceInvertY ? 'check_box' : 'check_box_outline_blank'}}
                 </span>
             </div>
         </div>

@@ -79,25 +79,25 @@ Copyright (C) 2023, Input Labs Oy.
             &nbsp;
         </div>
 
-        <!-- WORLD SPACE GYRO (covers the axis names of the template image) -->
+        <!-- WORLD AND PLAYER SPACE GYRO (covers the axis names of the template image) -->
         <div
-            *ngIf='showWorldGyro()'
-            class='worldgyro'
+            *ngIf='showSpaceGyro()'
+            class='spacegyro'
             style='grid-area: 17 / 4 / 23 / 15'
             [ngClass]='getLayerClass(SectionIndex.GYRO_SETTINGS)'
             >
             <div class='title'>
-                <span class='material'>public</span>
-                World space
+                <span class='material'>{{isPlayerSpace() ? 'person' : 'public'}}</span>
+                {{isPlayerSpace() ? 'Player space' : 'World space'}}
             </div>
             <div class='cards'>
                 <button
                     type='button'
-                    *ngFor='let axis of worldAxes'
+                    *ngFor='let axis of spaceAxes'
                     [class.inverted]='getProfile().settingsGyro[axis.key]'
                     [attr.aria-pressed]='getProfile().settingsGyro[axis.key]'
                     [attr.aria-label]="'Invert ' + axis.name"
-                    (click)='toggleWorldInvert(axis.key)'
+                    (click)='toggleSpaceInvert(axis.key)'
                     >
                     <span class='axis'>
                         {{axis.name}}

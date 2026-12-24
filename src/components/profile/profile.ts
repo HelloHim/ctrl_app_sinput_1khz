@@ -9,7 +9,7 @@ import { ButtonComponent } from 'components/profile/action_preview'
 import { SectionComponent, sectionTitles } from 'components/profile/section'
 import { LedComponent, getProfileLed } from 'components/led/led'
 import { CtrlSection, CtrlSectionMeta, CtrlButton, CtrlRotary, CtrlGyroAxis } from 'lib/ctrl'
-import { ThumbstickMode, GyroMode } from 'lib/ctrl'
+import { ThumbstickMode, GyroMode, GyroSpace } from 'lib/ctrl'
 import { sectionIsGyroAxis, sectionIsHome } from 'lib/ctrl'
 import { SectionIndex } from 'lib/ctrl'
 import { Device } from 'lib/device'
@@ -197,20 +197,22 @@ export class ProfileComponent {
     this.selected = this.getProfile().settingsGyro
   }
 
-  // In world space the gyro box shows the inversion of each direction instead
-  // of bindings, as those are not used.
-  showWorldGyro() {
+  // In world and player space the gyro box shows the inversion of each
+  // direction instead of bindings, as those are not used.
+  showSpaceGyro() {
     const gyro = this.getProfile().settingsGyro
-    return gyro.worldSpace &&
+    return gyro.space != GyroSpace.LOCAL &&
       gyro.mode != GyroMode.OFF && gyro.mode != GyroMode.AXIS_ABSOLUTE
   }
 
-  worldAxes = [
-    { name: 'X', key: 'worldInvertX', arrows: 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4' },
-    { name: 'Y', key: 'worldInvertY', arrows: 'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4' },
+  isPlayerSpace = () => this.getProfile().settingsGyro.space == GyroSpace.PLAYER
+
+  spaceAxes = [
+    { name: 'X', key: 'spaceInvertX', arrows: 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4' },
+    { name: 'Y', key: 'spaceInvertY', arrows: 'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4' },
   ] as const
 
-  async toggleWorldInvert(key: 'worldInvertX' | 'worldInvertY') {
+  async toggleSpaceInvert(key: 'spaceInvertX' | 'spaceInvertY') {
     if (this.loading) return
     const gyro = this.getProfile().settingsGyro
     gyro[key] = !gyro[key]
@@ -361,7 +363,7 @@ export class ProfileComponent {
       ])
     }
     let gyroAxis: any = []
-    if (gyro.mode != GyroMode.OFF && !this.showWorldGyro()) {
+    if (gyro.mode != GyroMode.OFF && !this.showSpaceGyro()) {
       gyroAxis = [
         this.getMapping(profile.gyroX),
         this.getMapping(profile.gyroY),
