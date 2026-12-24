@@ -42,6 +42,7 @@ export enum ConfigIndex {
   TOUCH_INVERT_POLARITY,
   GYRO_USER_OFFSET,
   THUMBSTICK_SMOOTH_SAMPLES,
+  ACTIVE_PROFILE,  // Read only.
 }
 
 export enum SectionIndex {
@@ -331,11 +332,13 @@ export class CtrlConfigShare extends Ctrl {
 
   static override decode(buffer: Uint8Array) {
     const data = Array.from(buffer)
-    return new CtrlConfigShare(
+    const share = new CtrlConfigShare(
       data[4],  // ConfigIndex.
       data[5],  // Preset.
       data.slice(6, 19),  // Values (5 coarse, then the fine mouse sensitivity).
     )
+    share.protocolFlags = data[0]  // Tells a wireless controller apart.
+    return share
   }
 
   override payload() {

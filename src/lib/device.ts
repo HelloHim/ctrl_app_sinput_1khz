@@ -37,6 +37,10 @@ const FETCH_GENERIC_MAX_ATTEMPTS = 5
 const FETCH_STATUS_MAX_ATTEMPTS = 10
 const FETCH_STATUS_DELAY_ATTEMPT = 250
 
+const FETCH_ACTIVE_PROFILE_ATTEMPTS = 3
+// Home and the 12 profiles the app can open.
+const LAST_PROFILE_INDEX = 12
+
 export class Device {
   usbDevice: USBDevice
   proxiedDevice?: Device
@@ -44,6 +48,9 @@ export class Device {
   firmwareVersion = [0, 0, 0]
   logs: string[] = []
   logsProxy: string[] = []
+  // Profile the controller is on, or -1 if it has not said (older firmware).
+  activeProfile = -1
+  activeProfileProxy = -1
   isConnected = false
   isConnectedRaw = false
   isListening = false
@@ -72,6 +79,8 @@ export class Device {
     this.isConnectedRaw = false
     this.isListening = false
     this.firmwareVersion = [0, 0, 0]
+    this.activeProfile = -1
+    this.activeProfileProxy = -1
   }
 
   async openDevice() {
@@ -113,7 +122,11 @@ export class Device {
           this.handleCtrlStatusShare(ctrl)
         }
       }
-      if (ctrl instanceof CtrlConfigShare) {
+      if (ctrl instanceof CtrlConfigShare && ctrl.cfgIndex === ConfigIndex.ACTIVE_PROFILE) {
+        // Sent unprompted on every profile change, so it must never be taken
+        // as the answer to another config request.
+        this.handleCtrlActiveProfile(ctrl)
+      } else if (ctrl instanceof CtrlConfigShare) {
         if (this.pendingConfig) {
           this.pendingConfig.next(ctrl)
           this.pendingConfig.complete()
@@ -230,6 +243,26 @@ export class Device {
     // TODO: Investigate why the ctrl object does not return real data that
     // could be used directly (instead of nuking all data). Firmware bug?
     this.tunes.invalidatePresets()
+  }
+
+  handleCtrlActiveProfile(ctrl: CtrlConfigShare) {
+    // Firmware without this feature answers with zeros.
+    if (ctrl.values[0] !== 1 || ctrl.preset > LAST_PROFILE_INDEX) return
+    const wireless = ctrl.protocolFlags == CtrlProtocolFlags.WIRELESS
+    if (wireless) this.activeProfileProxy = ctrl.preset
+    else this.activeProfile = ctrl.preset
+    // The name may not have been read yet, for example outside Profiles.
+    if (!this.profiles.getProfile(ctrl.preset).meta.name) {
+      this.profiles.fetchProfileName(ctrl.preset).catch(error => console.warn(error))
+    }
+  }
+
+  async fetchActiveProfile() {
+    const current = () => this.proxyEnabled ? this.activeProfileProxy : this.activeProfile
+    for (let i = 0; i < FETCH_ACTIVE_PROFILE_ATTEMPTS && current() < 0; i++) {
+      await this.send(new CtrlConfigGet(ConfigIndex.ACTIVE_PROFILE))
+      await delay(TIMEOUT)
+    }
   }
 
   async sendEmpty() {
@@ -452,6 +485,7 @@ export const deviceWirelessProxyHandler = {
     const key = String(property)
     if (key == 'getName') return ()=>'Alpakka'
     if (key == 'logs') return target.logsProxy
+    if (key == 'activeProfile') return target.activeProfileProxy
     if (key == 'isController') return ()=>true
     if (key == 'isDongle') return ()=>false
     if (key == 'isAlpakkaV0') return ()=>false

@@ -49,9 +49,17 @@ Copyright (C) 2023, Input Labs Oy.
     </div>
 
     <div class='connection'>
-        <div *ngFor='let device of webusb.listDevices()'>
+        <div class='entry' *ngFor='let device of webusb.listDevices()'>
+            <a class='activeprofile' *ngIf='showsActiveProfile(device)'
+                [routerLink]="['/profiles', device.activeProfile]"
+                title='Active on the controller. Click to open it.'
+                >
+                <app-led [dotsize]='18' [on]='getProfileLed(device.activeProfile)' colorOn='#00ffaa' colorOff='#4a4a4a'/>
+                <span class='name'>{{getActiveProfileName(device)}}</span>
+                <span class='material'>chevron_right</span>
+            </a>
             <div class='device'
-                [ngClass]='device==webusb.selectedDevice ? "selected" : ""'
+                [ngClass]='{selected: device==webusb.selectedDevice, joined: showsActiveProfile(device)}'
                 (click)='webusb.selectDevice(device)'
                 >
                 <span>{{device.getName()}}</span>

@@ -158,6 +158,7 @@ export class WebusbService {
     device.proxyEnabled = device.isProxy()
     // Request device firmware version.
     await device.tryGetStatus()
+    device.fetchActiveProfile().catch(error => console.warn(error))
     // Force component refresh with dummy redirect technique.
     // (retriggers component ngOnInit).
     const refresh = (url?: string) => {

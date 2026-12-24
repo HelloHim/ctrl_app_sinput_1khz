@@ -7,6 +7,8 @@ import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/ro
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker'
 import { interval, Subscription } from 'rxjs';
 import { WebusbService } from 'services/webusb'
+import { Device } from 'lib/device'
+import { LedComponent, getProfileLed } from 'components/led/led'
 import { MINUMUM_FIRMWARE_VERSION } from 'lib/version'
 
 
@@ -22,6 +24,7 @@ const PWA_UPDATE_CHECK_FREQ = 1000 * 60 * 5  // 5 Minutes.
     CommonModule,
     RouterLink,
     RouterLinkActive,
+    LedComponent,
   ],
   templateUrl: './header.html',
   styleUrls: ['./header.sass']
@@ -38,6 +41,7 @@ export class HeaderComponent {
   LATEST_FIRMWARE = MINUMUM_FIRMWARE_VERSION
   FW_RELEASES_LINK = FW_RELEASES_LINK
   APP_RELEASES_LINK = APP_RELEASES_LINK
+  getProfileLed = getProfileLed
 
   constructor(
     private router: Router,
@@ -88,6 +92,17 @@ export class HeaderComponent {
 
   ngAfterViewChecked() {
     if (this.shouldWarningFirmware()) this.showDialog('firmware')
+  }
+
+  // Whether the header shows the active profile next to this device.
+  showsActiveProfile(device: Device) {
+    return device == this.webusb.selectedDevice && device.isConnected &&
+      device.isController() && device.activeProfile >= 0
+  }
+
+  getActiveProfileName(device: Device) {
+    const index = device.activeProfile
+    return device.profiles.getProfile(index).meta.name || `Profile ${index}`
   }
 
   routeIsSettings() {
