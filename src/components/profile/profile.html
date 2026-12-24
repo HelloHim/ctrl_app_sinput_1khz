@@ -11,7 +11,13 @@ Copyright (C) 2023, Input Labs Oy.
     <div>Select a controller in the top-right corner</div>
 </div>
 
-<div class="template" *ngIf='webusb.isConnectedRaw() && webusb.isController()'>
+<div
+    class="board"
+    [class.layer1]='layer == 1'
+    [class.layer2]='layer == 2'
+    *ngIf='webusb.isConnectedRaw() && webusb.isController()'
+    >
+<div class="template">
     <div class='fixed_aspect' [style.pointerEvents]="loading ? 'none' : null">
         <!-- BUTTONS -->
         <div
@@ -43,7 +49,7 @@ Copyright (C) 2023, Input Labs Oy.
         <div
             class='section settings'
             style='grid-area: 13 / 6'
-            [ngClass]="selected.sectionIndex == SectionIndex.LSTICK_SETTINGS ? 'selected' : ''"
+            [ngClass]="(selected.sectionIndex == SectionIndex.LSTICK_SETTINGS ? 'selected' : '') + getLayerClass(SectionIndex.LSTICK_SETTINGS)"
             (click)='setSelected(getProfile().settingsLStick)'
             >
             &nbsp;
@@ -54,7 +60,7 @@ Copyright (C) 2023, Input Labs Oy.
             *ngIf='this.device?.isAlpakkaV1()'
             class='section settings'
             style='grid-area: 13 / 18'
-            [ngClass]="selected.sectionIndex == SectionIndex.RSTICK_SETTINGS ? 'selected' : ''"
+            [ngClass]="(selected.sectionIndex == SectionIndex.RSTICK_SETTINGS ? 'selected' : '') + getLayerClass(SectionIndex.RSTICK_SETTINGS)"
             (click)='setSelected(getProfile().settingsRStick)'
             >
             &nbsp;
@@ -67,7 +73,7 @@ Copyright (C) 2023, Input Labs Oy.
         <div
             class='section settings'
             style='grid-area: 18 / 18 / 20 / 18'
-            [ngClass]="selected.sectionIndex == SectionIndex.ROTARY_SETTINGS ? 'selected' : ''"
+            [ngClass]="(selected.sectionIndex == SectionIndex.ROTARY_SETTINGS ? 'selected' : '') + getLayerClass(SectionIndex.ROTARY_SETTINGS)"
             (click)='setSelected(getProfile().settingsRotary)'
             >
             &nbsp;
@@ -77,7 +83,7 @@ Copyright (C) 2023, Input Labs Oy.
         <div
             class='section settings'
             style='grid-area: 17 / 14 / 19 / 14'
-            [ngClass]="selected.sectionIndex == SectionIndex.GYRO_SETTINGS ? 'selected' : ''"
+            [ngClass]="(selected.sectionIndex == SectionIndex.GYRO_SETTINGS ? 'selected' : '') + getLayerClass(SectionIndex.GYRO_SETTINGS)"
             (click)='setSelectedGyro()'
             >
             &nbsp;
@@ -95,11 +101,111 @@ Copyright (C) 2023, Input Labs Oy.
     </div>
 </div>
 
-<div class='panel' *ngIf='webusb.isController()' [style.pointerEvents]="loading ? 'none' : null">
-    <div *ngIf='getSelected()'>
+<!-- LAYERS -->
+<div class='layerbar' *ngIf='showLayers()'>
+    <div class='hint' *ngIf='layer'>
+        <span *ngIf='getTriggers().length'>
+            {{describeTrigger(getTriggers()[0])}}<span *ngIf='getTriggers().length > 1'>, or {{getTriggers().length - 1}} more</span>
+        </span>
+        <span class='missing' *ngIf='!getTriggers().length'>
+            <span class='material'>error</span>
+            No button switches to {{LAYER_NAMES[layer]}} yet
+        </span>
+        <span class='faded'>Faded inputs come from the main layer</span>
+    </div>
+    <div class='layers' role='group' aria-label='Profile layer'>
+        <button
+            type='button'
+            *ngFor='let choice of layerChoices'
+            class='choice choice{{choice}}'
+            [class.active]='layer == choice'
+            [attr.aria-pressed]='layer == choice'
+            (click)='setLayer(choice)'
+            >
+            <span class='glyph'>
+                <span class='material' *ngIf='!choice'>layers</span>
+                {{LAYER_GLYPHS[choice]}}
+            </span>
+            <span class='text'>
+                <b>{{LAYER_NAMES[choice]}}</b>
+                <i>{{getLayerStatus(choice)}}</i>
+            </span>
+        </button>
+    </div>
+</div>
+</div>
+
+<div
+    class='panel'
+    [class.layer1]='layer == 1'
+    [class.layer2]='layer == 2'
+    *ngIf='webusb.isController()'
+    [style.pointerEvents]="loading ? 'none' : null"
+    >
+
+    <!-- LAYER OVERVIEW -->
+    <div class='overview' *ngIf='layer && isSelectedMeta()'>
+        <h2><span class='mark'>{{LAYER_GLYPHS[layer]}}</span>{{LAYER_NAMES[layer]}}</h2>
+        <p>
+            Click an input and change it to give this layer its own version.
+            Everything else works as in the main layer.
+        </p>
+
+        <div class='subtitle'>How to switch to it</div>
+        <div class='rows' *ngIf='getTriggers().length'>
+            <div class='row' *ngFor='let trigger of getTriggers()'>
+                <span>{{describeTrigger(trigger)}}</span>
+            </div>
+        </div>
+        <p class='missing' *ngIf='!getTriggers().length'>
+            Nothing does yet. In the main layer, pick a button and choose
+            Hold {{LAYER_GLYPHS[layer]}} or Toggle {{LAYER_GLYPHS[layer]}} for it.
+        </p>
+
+        <div class='subtitle'>Changed inputs</div>
+        <p class='muted' *ngIf='!getChanges().length'>None yet.</p>
+        <div class='rows' *ngIf='getChanges().length'>
+            <div class='row' *ngFor='let index of getChanges()'>
+                <button type='button' class='name' (click)='selectSection(index)'>{{sectionTitles[index]}}</button>
+                <button type='button' class='material' title='Use the main layer version' (click)='useMain([index])'>undo</button>
+            </div>
+        </div>
+        <button type='button' class='clear' *ngIf='getChanges().length' (click)='clearLayer()'>
+            {{clearArmed ? 'Click again to clear ' + LAYER_NAMES[layer] : 'Make it the same as main'}}
+        </button>
+
+        <p class='muted'>
+            On the controller the front LEDs
+            {{layer == 1 ? 'of the profile blink' : 'blink around those of the profile'}}
+            while this layer is on.
+        </p>
+    </div>
+
+    <!-- INPUT THAT SWITCHES LAYERS -->
+    <div class='overview' *ngIf='layer && !isSelectedMeta() && isLocked(selected.sectionIndex)'>
+        <h2><span class='material'>lock</span>{{sectionTitles[selected.sectionIndex]}}</h2>
+        <p>
+            This switches layers, so it works the same in all of them and you
+            can always get back.
+        </p>
+        <button type='button' class='clear' (click)='setLayer(0)'>Edit it in the main layer</button>
+    </div>
+
+    <!-- WHERE AN INPUT COMES FROM -->
+    <div class='origin' *ngIf='layer && !isSelectedMeta() && !isLocked(selected.sectionIndex)'>
+        <ng-container *ngIf='isChanged(selected.sectionIndex)'>
+            <span><b>{{LAYER_NAMES[layer]}}</b> has its own version</span>
+            <button type='button' (click)='useMain([selected.sectionIndex])'>Use main</button>
+        </ng-container>
+        <span *ngIf='!isChanged(selected.sectionIndex)'>
+            Same as the main layer. A change here only applies to <b>{{LAYER_NAMES[layer]}}</b>.
+        </span>
+    </div>
+
+    <div *ngIf='getSelected() && !(layer && (isSelectedMeta() || isLocked(selected.sectionIndex)))'>
         <app-section
             #section
-            [profileIndex]='profileIndex'
+            [profileIndex]='slot'
             [section]='getSelected()'
             [analog]='sectionCouldBeAnalog(getSelected())'
         />

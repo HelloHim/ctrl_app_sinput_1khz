@@ -19,6 +19,17 @@ node serve-local.js
 
 Then open http://localhost:4300. On Windows, `start-ctrl.bat` does all of that in one go. For development, `ng serve` renders pages as you change them.
 
+## Profile layers
+Each profile has a main layer and two more, α and β. A layer changes only the inputs you edit in it, and everything else works as in the main layer. It needs firmware with layers; with older firmware the app looks as it did before.
+
+<p align="center"><img src="docs/images/profile-layers.jpg" alt="The alpha layer of a profile, with four changed buttons" width="800"></p>
+
+1. In the main layer, give a button one of the new actions in the key picker: **Hold α**, **Hold β**, **Toggle α** or **Toggle β**.
+2. Pick a layer with the selector at the bottom right, then change any button, stick, scroll wheel or gyro setting.
+3. Changed inputs are highlighted and the rest are faded. 'Use main' puts one back.
+
+Buttons that switch layers work the same in every layer, so there is always a way back. On the controller the front LEDs blink while a layer is on: the profile's own LEDs for α, and the others for β. Layers are included in profile files, export all and reorder.
+
 ## Screenshots
 Taken from the app running against a simulated controller, so the profile shows demo bindings.
 
@@ -100,6 +111,7 @@ Most of the new options are stored in spare bytes of the profile, and only the [
 
 ## Things to know
 - The app only reads a profile when you open it, as the official one does.
+- Profile files with layers keep them in records that older apps and firmware ignore.
 - Profile files now include the scroll wheel cooldown section. Loading one onto the official firmware is harmless.
 - It builds and passes the type check. Some of the newer features, including export all, reorder profiles and button timing, haven't been tried much against a real controller yet, so please open an issue if something misbehaves.
 
