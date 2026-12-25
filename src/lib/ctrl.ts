@@ -184,6 +184,14 @@ export function sectionIsGyroAxis(section: SectionIndex) {
   return section >= SectionIndex.GYRO_X && section <= SectionIndex.GYRO_Z
 }
 
+// Letters typed with a stick (glyphs and daisywheel) and macros.
+export function sectionIsTable(section: SectionIndex) {
+  return (
+    (section >= SectionIndex.GLYPHS_0 && section <= SectionIndex.DAISY_3) ||
+    (section >= SectionIndex.MACRO_1 && section <= SectionIndex.MACRO_4)
+  )
+}
+
 export function sectionIsHome(section: SectionIndex) {
   return section == SectionIndex.HOME
 }
@@ -254,6 +262,7 @@ export class Ctrl {
       else if (sectionIsThumbtick(section)) return CtrlThumbstick.decode(buffer)
       else if (sectionIsGyro(section)) return CtrlGyro.decode(buffer)
       else if (sectionIsGyroAxis(section)) return CtrlGyroAxis.decode(buffer)
+      else if (sectionIsTable(section)) return CtrlTable.decode(buffer)
       else return CtrlButton.decode(buffer)
     }
     return false
@@ -559,6 +568,41 @@ export class CtrlButton extends CtrlSection {
       ...string_to_buffer(14, this.labels[2]),
       this.turbo ? 1 : 0,
     ]
+  }
+}
+
+// Letters and macros. The app does not edit them, so the bytes are kept as they
+// are, only to copy them.
+export class CtrlTable extends CtrlSection {
+  constructor(
+    public override profileIndex: number,
+    public override sectionIndex: SectionIndex,
+    public data: number[],
+  ) {
+    super(1, DeviceId.ALPAKKA, MessageType.SECTION_SHARE)
+  }
+
+  static override decode(buffer: Uint8Array) {
+    const data = Array.from(buffer)
+    return new CtrlTable(data[4], data[5], data.slice(6, 64))
+  }
+
+  private isAction(i: number) {
+    // 11 glyphs, each with 4 actions and the shape.
+    if (this.sectionIndex <= SectionIndex.GLYPHS_3) return i < 55 && i % 5 != 4
+    // 2 directions, each with 4 buttons of 4 actions.
+    if (this.sectionIndex <= SectionIndex.DAISY_3) return i < 32
+    // 2 macros of 28 actions.
+    return i < 56
+  }
+
+  mapActions(remap: (action: number) => number) {
+    const data = this.data.map((value, i) => this.isAction(i) ? remap(value) : value)
+    return new CtrlTable(this.profileIndex, this.sectionIndex, data)
+  }
+
+  override payload() {
+    return [this.profileIndex, this.sectionIndex, ...this.data]
   }
 }
 

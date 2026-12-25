@@ -3,7 +3,11 @@
 
 /// <reference types="w3c-web-usb" />
 
-import { MessageType, SectionIndex, CtrlGyro, CtrlGyroAxis, CtrlRotarySettings, ConfigIndex } from 'lib/ctrl'
+import {
+  MessageType, SectionIndex, CtrlGyro, CtrlGyroAxis, CtrlRotarySettings, CtrlTable, ConfigIndex,
+  sectionIsMeta, sectionIsRotary, sectionIsRotarySettings, sectionIsThumbtick, sectionIsGyro,
+  sectionIsGyroAxis, sectionIsTable,
+} from 'lib/ctrl'
 import {
   LayerState, LAYERS, LAYER_COUNT, layerSlot, slotLayer, slotProfile,
   composeLayer, maskHas, maskSet, maskIndexes,
@@ -26,10 +30,24 @@ const NUMBER_OF_PROFILES = 13  // Home + 12 builtin.
 // Bytes of each section in a profile file.
 const RECORD_SIZE = 60
 
+const SECTIONS = Array.from({length: 63}, (_, i) => i + 1)
+
+// Sections the app does not show, which have to be copied with the profile.
+const HIDDEN_SECTIONS = SECTIONS.filter((x) => (
+  sectionIsTable(x) || x == SectionIndex.RSTICK_INNER || x == SectionIndex.RSTICK_OUTER
+))
+
+const BUTTON_SECTIONS = SECTIONS.filter((x) => !(
+  sectionIsMeta(x) || sectionIsRotary(x) || sectionIsRotarySettings(x) || sectionIsThumbtick(x) ||
+  sectionIsGyro(x) || sectionIsGyroAxis(x) || HIDDEN_SECTIONS.includes(x)
+))
+
 export class Profiles {
   device: Device
   profiles: Profile[] = []
   syncedNames = false
+  // Sections the app does not show, by profile.
+  hidden: CtrlSection[][] = []
   loaded: boolean[] = []
   fetching: (Promise<void> | undefined)[] = []
   // Extra layers, by slot (see lib/layers).
@@ -161,6 +179,12 @@ export class Profiles {
     profile.gyroX = await this.device.tryGetSection(profileIndex, SectionIndex.GYRO_X) as CtrlGyroAxis
     profile.gyroY = await this.device.tryGetSection(profileIndex, SectionIndex.GYRO_Y) as CtrlGyroAxis
     profile.gyroZ = await this.device.tryGetSection(profileIndex, SectionIndex.GYRO_Z) as CtrlGyroAxis
+    // Letters, macros, and the rest that is not shown.
+    const hidden: CtrlSection[] = []
+    for (const index of HIDDEN_SECTIONS) {
+      hidden.push(await this.device.tryGetSection(profileIndex, index))
+    }
+    this.hidden[profileIndex] = hidden
   }
 
   // Where the profile switching actions point after profiles are reordered.
@@ -273,25 +297,34 @@ export class Profiles {
     for(const section of profile.getSections()) {
       data.push(...this.encodeRecord(section, remap))
     }
-    // Layer inputs: section 0, the section data, and then which layer and
-    // section it is in the last byte.
+    // The rest: section 0, the section data, and then which layer and section it
+    // is in the last byte. Older apps do not know these, and write them to
+    // section 0, which the controller does not use.
+    for (const section of this.hidden[profileIndex] ?? []) {
+      data.push(...this.encodeTagged(section, 0, remap))
+    }
     for (const layer of LAYERS) {
       const state = this.layers[layerSlot(profileIndex, layer)]
       if (!state) continue
       for (const index of maskIndexes(state.meta.layerMask)) {
         const section = state.sections.get(index)
         if (!section) continue
-        const record = this.encodeRecord(section, remap)
-        record[0] = SectionIndex.NONE
-        record[RECORD_SIZE - 1] = (layer << 6) | index
-        data.push(...record)
+        data.push(...this.encodeTagged(section, layer, remap))
       }
     }
     return new Uint8Array(data)
   }
 
+  encodeTagged(section: CtrlSection, layer: number, remap?: (action: number) => number) {
+    const record = this.encodeRecord(section, remap)
+    record[0] = SectionIndex.NONE
+    record[RECORD_SIZE - 1] = (layer << 6) | section.sectionIndex
+    return record
+  }
+
   // Section index and data, without the profile index.
   encodeRecord(section: CtrlSection, remap?: (action: number) => number) {
+    if (remap && section instanceof CtrlTable) section = section.mapActions(remap)
     const record = new Uint8Array(RECORD_SIZE)
     const withActions = section as any
     const original: ActionGroup[] | undefined = withActions.actions
@@ -320,15 +353,17 @@ export class Profiles {
     for(let i=0; i<data.length; i+=RECORD_SIZE) {
       const record = data.slice(i, i+RECORD_SIZE)
       const tag = record[RECORD_SIZE - 1]
-      if (record[0] == SectionIndex.NONE && tag >> 6) {
+      if (record[0] == SectionIndex.NONE && tag) {
         const slot = layerSlot(profileIndex, tag >> 6)
-        const layerRecord = [tag & 63, ...record.slice(1, RECORD_SIZE - 1)]
-        layerSections.push(this.decodeRecord(slot, layerRecord))
+        const section = this.decodeRecord(slot, [tag & 63, ...record.slice(1, RECORD_SIZE - 1)])
+        if (tag >> 6) layerSections.push(section)
+        else sections.push(section)
       } else {
         sections.push(this.decodeRecord(profileIndex, record))
       }
     }
     sections = this.upgradeFrom097(sections)
+    sections.push(...this.missingSections(profileIndex, sections))
     // Checked before writing anything, so a profile is not left half loaded.
     if (profileIndex != 0 && !await this.checkLayers()) {
       throw Error('Could not tell whether the controller has layers')
@@ -350,6 +385,20 @@ export class Profiles {
       }
     }
     if (refetch) this.fetchProfile(profileIndex, true)
+  }
+
+  // Inputs added after the file was saved. They are written as not set,
+  // otherwise the ones of the previous profile would stay. The hidden sections
+  // do stay, as a file without them was saved by an app that lost them.
+  missingSections(profileIndex: number, sections: CtrlSection[]): CtrlSection[] {
+    const isMissing = (index: number) => !sections.some((x) => x.sectionIndex == index)
+    const missing: CtrlSection[] = BUTTON_SECTIONS
+      .filter(isMissing)
+      .map((index) => new CtrlButton(profileIndex, index, 0))
+    if (isMissing(SectionIndex.ROTARY_SETTINGS)) {
+      missing.push(new CtrlRotarySettings(profileIndex, SectionIndex.ROTARY_SETTINGS, false))
+    }
+    return missing
   }
 
   upgradeFrom097(sections: CtrlSection[]): CtrlSection[] {
