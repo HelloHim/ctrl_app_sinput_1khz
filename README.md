@@ -74,7 +74,7 @@ The profile page. The blue chips (L4, R4 and Touchpad touch) are SInput only bin
 | **Gyro axis sensitivity as RWS, 0.10 to 16.00** | Each gyro axis is a plain number with two decimals, in steps of 0.05. Set the global mouse sensitivity to the game's counts per 360, and the number is the real world sensitivity, 1:1 at 1.00. The help popup explains how to calibrate it. |
 | **Vertical gyro: absolute or relative to horizontal** | The vertical axis has two rows. 'Absolute Vertical' goes up to three decimals, and 'Relative to Horizontal' keeps a ratio to the horizontal value. The row you click is the one you edit, and the other follows it live. |
 | **Gyro rows in the gyro settings** | The same horizontal and vertical rows are in the gyro settings cog, so both can be changed from one place. |
-| **Mouse gyro mode: Local, World, Player or Off** | Local follows the controller's own axes, using the gyro bindings. World follows gravity. Player looks up and down like Local, and turns by combining yaw and roll, using gravity only for the direction. World and Player follow [GyroWiki](https://gyrowiki.jibbsmart.com/blog:player-space-gyro-and-alternatives-explained), always move the mouse, and share Invert X and Invert Y, set in the sidebar or by clicking the X and Y cards in the gyro box. Off unbinds the mouse gyro and turns World and Player off. SInput gyro isn't affected. |
+| **Mouse gyro mode: Local, World, Player or Off** | Local follows the controller's own axes, using the gyro bindings. World follows gravity. Player looks up and down like Local, and turns by combining yaw and roll, using gravity only for the direction. World and Player follow [GyroWiki](https://gyrowiki.jibbsmart.com/blog:player-space-gyro-and-alternatives-explained), always move the mouse, and share Invert X and Invert Y, set in the sidebar or by clicking the X and Y cards in the gyro box. Off unbinds the mouse gyro and turns World and Player off. SInput gyro isn't affected. The firmware corrects drift in all three modes, and in SInput gyro, so there is nothing to set. |
 | **Gyro quick apply** | In Local, one click sets the mouse gyro axes: Yaw, Roll or Both (yaw and roll together). Pitch is bound by all three presets. The gyro mode isn't touched. |
 
 ### Thumbsticks
@@ -113,8 +113,8 @@ Most of the new options are stored in spare bytes of the profile, and only the [
 ## Things to know
 - The app only reads a profile when you open it, as the official one does.
 - Profile files with layers keep them in records that older apps and firmware ignore.
-- Profile files now include the scroll wheel cooldown section. Loading one onto the official firmware is harmless.
-- It builds and passes the type check. Some of the newer features, including export all, reorder profiles and button timing, haven't been tried much against a real controller yet, so please open an issue if something misbehaves.
+- Profile files now include the scroll wheel cooldown, the letter stick tables, the macros, and the inner and outer rings of the right stick. Inputs missing from an older file are cleared when it's loaded.
+- It builds and passes its automated tests. Some of the newer features, including export all, reorder profiles and button timing, haven't been tried much against a real controller yet, so please open an issue if something misbehaves.
 
 ## Credits
 - [Input Labs](https://github.com/inputlabs/ctrl-app), the original Ctrl app.
@@ -144,3 +144,4 @@ All code remains under the GPL-2.0 licence, as upstream.
 
 - `ng serve` - To dynamically render pages while developing.
 - `ng build` - To build a deployable production version.
+- `ng test` - To run the tests (needs Chrome).
