@@ -34,6 +34,9 @@ const TIMEOUT = 500
 // Ask again if a section has not been answered after this long.
 const SECTION_RESEND = 150
 
+// Position of the layer mask in the payload of a meta section.
+const LAYER_MASK_START = 36
+
 const FETCH_GENERIC_MAX_ATTEMPTS = 5
 const FETCH_STATUS_MAX_ATTEMPTS = 10
 const FETCH_STATUS_DELAY_ATTEMPT = 250
@@ -61,8 +64,12 @@ export class Device {
   pendingStatus?: AsyncSubject<CtrlStatusShare>
   pendingConfig?: AsyncSubject<CtrlConfigShare>
   pendingProfile?: AsyncSubject<CtrlSection>
-  // Which section a pending read is waiting for. Unset for writes.
-  pendingProfileExpect?: {profileIndex: number, sectionIndex: SectionIndex}
+  // How the answer to the pending request starts, after the message header. For
+  // a read it is the profile and section, and for a write also the data.
+  // Undefined is any value.
+  pendingProfileExpect: (number | undefined)[] = []
+  // Which setting the pending config request is about.
+  pendingConfigIndex?: ConfigIndex
   profiles: Profiles
   tunes: Tunes
 
@@ -129,21 +136,22 @@ export class Device {
         this.handleCtrlActiveProfile(ctrl)
       } else if (ctrl instanceof CtrlConfigShare) {
         if (this.pendingConfig) {
-          this.pendingConfig.next(ctrl)
-          this.pendingConfig.complete()
-          this.pendingConfig = undefined
+          // A late answer about another setting must not be taken for this one.
+          if (ctrl.cfgIndex === this.pendingConfigIndex) {
+            this.pendingConfig.next(ctrl)
+            this.pendingConfig.complete()
+            this.pendingConfig = undefined
+          }
         } else {
           this.handleCtrlConfigShare(ctrl)
         }
       }
       if (ctrl instanceof CtrlSection) {
-        // A late answer to an earlier read must not be taken for this one.
-        const expect = this.pendingProfileExpect
-        const unexpected = expect && (
-          ctrl.profileIndex !== expect.profileIndex ||
-          ctrl.sectionIndex !== expect.sectionIndex
-        )
-        if (this.pendingProfile && !unexpected) {
+        // A late answer to an earlier request must not be taken for this one.
+        const expected = this.pendingProfileExpect.every((x, i) => (
+          x === undefined || array[4 + i] === x
+        ))
+        if (this.pendingProfile && expected) {
           this.pendingProfile.next(ctrl as CtrlSection)
           this.pendingProfile.complete()
           this.pendingProfile = undefined
@@ -333,35 +341,31 @@ export class Device {
   }
 
   async getConfigNow(index: ConfigIndex): Promise<PresetWithValues> {
-    this.pendingConfig = new AsyncSubject()
-    const ctrlOut = new CtrlConfigGet(index)
-    await this.send(ctrlOut)
-    const responsePromise: Promise<PresetWithValues> = new Promise((resolve, reject) => {
-      this.pendingConfig?.subscribe({
-        next: (ctrlIn) => {
-          resolve({presetIndex: ctrlIn.preset, values: ctrlIn.values})
-        }
-      })
-    })
-    const timeoutMessage = `Timeout in getConfig ${ConfigIndex[index]}`
-    const timeout = timeoutPromise(TIMEOUT, timeoutMessage) as Promise<PresetWithValues>
-    return Promise.race([responsePromise, timeout])
+    const message = `Timeout in getConfig ${ConfigIndex[index]}`
+    const answer = await this.requestConfig(index, new CtrlConfigGet(index), message)
+    return {presetIndex: answer.preset, values: answer.values}
+  }
+
+  // Sends a config request and waits for the answer about the same setting.
+  private async requestConfig(index: ConfigIndex, ctrlOut: Ctrl, timeoutMessage: string) {
+    const pending = new AsyncSubject<CtrlConfigShare>()
+    this.pendingConfig = pending
+    this.pendingConfigIndex = index
+    const response = new Promise<CtrlConfigShare>((resolve) => pending.subscribe(resolve))
+    try {
+      await this.send(ctrlOut)
+      const timeout = timeoutPromise(TIMEOUT, timeoutMessage) as Promise<CtrlConfigShare>
+      return await Promise.race([response, timeout])
+    } finally {
+      // Otherwise changes made on the controller would be taken as answers.
+      if (this.pendingConfig === pending) this.pendingConfig = undefined
+    }
   }
 
   async setConfigNow(index: ConfigIndex, preset: number, values: number[]): Promise<number> {
-    this.pendingConfig = new AsyncSubject()
-    const ctrlOut = new CtrlConfigSet(index, preset, values)
-    await this.send(ctrlOut)
-    const responsePromise: Promise<number> = new Promise((resolve, reject) => {
-      this.pendingConfig?.subscribe({
-        next: (ctrlIn) => {
-          resolve(ctrlIn.preset)
-        }
-      })
-    })
-    const timeoutMessage = `Timeout in setConfig ${ConfigIndex[index]}`
-    const timeout = timeoutPromise(TIMEOUT, timeoutMessage) as Promise<number>
-    return Promise.race([responsePromise, timeout])
+    const message = `Timeout in setConfig ${ConfigIndex[index]}`
+    const answer = await this.requestConfig(index, new CtrlConfigSet(index, preset, values), message)
+    return answer.preset
   }
 
   // Profile requests share one pending answer slot, so two of them at the same
@@ -390,12 +394,11 @@ export class Device {
     await this.waitUntilReady()
     this.isBusy = true
     this.pendingProfile = new AsyncSubject()
-    const expect = {profileIndex, sectionIndex}
+    const expect = [profileIndex, sectionIndex]
     this.pendingProfileExpect = expect
     const ctrlOut = new CtrlProfileGet(profileIndex, sectionIndex)
     await this.send(ctrlOut).catch((error) => {
       this.isBusy = false
-      this.pendingProfileExpect = undefined
       throw error
     })
     // Reads are safe to repeat, so ask again soon if the answer is missing,
@@ -414,7 +417,6 @@ export class Device {
     const timeout = timeoutPromise(TIMEOUT, timeoutMessage) as Promise<CtrlSection>
     return Promise.race([responsePromise, timeout]).finally(() => {
       clearInterval(resend)
-      if (this.pendingProfileExpect === expect) this.pendingProfileExpect = undefined
       this.isBusy = false
     })
   }
@@ -423,9 +425,16 @@ export class Device {
     profileIndex: number,
     section: CtrlSection,
   ) {
-    this.pendingProfileExpect = undefined
     this.pendingProfile = new AsyncSubject()
     const ctrlOut = new CtrlProfileSet(profileIndex, section.sectionIndex, section.payload())
+    // The controller confirms with what it has now, so it is only saved if that
+    // is the same. As bytes, since some values are arrays or out of range.
+    const written = Array.from(ctrlOut.encode()).slice(4, 4 + ctrlOut.payload().length)
+    // The controller marks a layer as used in its meta, so only the mask counts.
+    const isLayerMeta = slotLayer(profileIndex) && section.sectionIndex == SectionIndex.META
+    this.pendingProfileExpect = written.map((x, i) => (
+      isLayerMeta && i >= 2 && i < LAYER_MASK_START ? undefined : x
+    ))
     await this.send(ctrlOut)
     const responsePromise = new Promise((resolve, reject) => {
       this.pendingProfile?.subscribe({
