@@ -837,6 +837,40 @@ Copyright (C) 2023, Input Labs Oy.
                 <option [value]='GyroMode.OFF'>Off</option>
                 <option [value]='GyroMode.ALWAYS_ON'>Always On</option>
                 <option [value]='GyroMode.TOUCH_OFF'>Touch Off</option>
+<!-- GYRO BUTTON CHOICE (field is the setting that holds it) -->
+<ng-template #pinSelect let-gyro let-field='field'>
+    <div class='select'>
+        <select
+            [(ngModel)]='gyro[field]'
+            (ngModelChange)='save()'
+            >
+            <option [value]='getPins().NONE'>None</option>
+            <option [value]='getPins().TOUCH_IN_RC' *ngIf='gyro[field]===getPins().TOUCH_IN_RC'>Hexagon surface (rc)</option>
+            <option [value]='getPins().TOUCH_IN'>Hexagon surface</option>
+            <option [value]='getPins().A'>A</option>
+            <option [value]='getPins().B'>B</option>
+            <option [value]='getPins().X'>X</option>
+            <option [value]='getPins().Y'>Y</option>
+            <option [value]='getPins().DPAD_LEFT'>DPad Left</option>
+            <option [value]='getPins().DPAD_RIGHT'>DPad Right</option>
+            <option [value]='getPins().DPAD_UP'>DPad Up</option>
+            <option [value]='getPins().DPAD_DOWN'>DPad Down</option>
+            <option [value]='getPins().L1'>L1</option>
+            <option [value]='getPins().L2'>L2</option>
+            <option [value]='getPins().L3'>L3</option>
+            <option [value]='getPins().L4'>L4</option>
+            <option [value]='getPins().R1'>R1</option>
+            <option [value]='getPins().R2'>R2</option>
+            <option [value]='getPins().R3'>R3</option>
+            <option [value]='getPins().R4'>R4</option>
+            <option [value]='getPins().SELECT_1'>Select</option>
+            <option [value]='getPins().SELECT_2'>Select (2)</option>
+            <option [value]='getPins().START_1'>Start</option>
+            <option [value]='getPins().START_2'>Start (2)</option>
+        </select>
+    </div>
+</ng-template>
+
                 <option [value]='GyroMode.TOUCH_ON'>Touch On</option>
                 <option [value]='GyroMode.AXIS_ABSOLUTE'>As absolute axis</option>
             </select>
@@ -844,36 +878,7 @@ Copyright (C) 2023, Input Labs Oy.
     </div>
     <div class='block' *ngIf='gyro.mode==GyroMode.TOUCH_ON || gyro.mode==GyroMode.TOUCH_OFF'>
         <div class='subtitle'>Engage surface/button:</div>
-        <div class='select'>
-            <select
-                [(ngModel)]='gyro.engage'
-                (ngModelChange)='save()'
-                >
-                <option [value]='getPins().NONE'>None</option>
-                <option [value]='getPins().TOUCH_IN_RC' *ngIf='gyro.engage===getPins().TOUCH_IN_RC'>Hexagon surface (rc)</option>
-                <option [value]='getPins().TOUCH_IN'>Hexagon surface</option>
-                <option [value]='getPins().A'>A</option>
-                <option [value]='getPins().B'>B</option>
-                <option [value]='getPins().X'>X</option>
-                <option [value]='getPins().Y'>Y</option>
-                <option [value]='getPins().DPAD_LEFT'>DPad Left</option>
-                <option [value]='getPins().DPAD_RIGHT'>DPad Right</option>
-                <option [value]='getPins().DPAD_UP'>DPad Up</option>
-                <option [value]='getPins().DPAD_DOWN'>DPad Down</option>
-                <option [value]='getPins().L1'>L1</option>
-                <option [value]='getPins().L2'>L2</option>
-                <option [value]='getPins().L3'>L3</option>
-                <option [value]='getPins().L4'>L4</option>
-                <option [value]='getPins().R1'>R1</option>
-                <option [value]='getPins().R2'>R2</option>
-                <option [value]='getPins().R3'>R3</option>
-                <option [value]='getPins().R4'>R4</option>
-                <option [value]='getPins().SELECT_1'>Select</option>
-                <option [value]='getPins().SELECT_2'>Select (2)</option>
-                <option [value]='getPins().START_1'>Start</option>
-                <option [value]='getPins().START_2'>Start (2)</option>
-            </select>
-        </div>
+        <ng-container *ngTemplateOutlet='pinSelect; context: {$implicit: gyro, field: "engage"}' />
     </div>
     <div class='block' *ngIf='gyro.mode != GyroMode.AXIS_ABSOLUTE'>
         <div class='subtitle'>
@@ -901,36 +906,7 @@ Copyright (C) 2023, Input Labs Oy.
         <ng-container *ngIf='gyro.modifierEnabled'>
             <div class='block'>
                 <div class='subtitle'>Button:</div>
-                <div class='select'>
-                    <select
-                        [(ngModel)]='gyro.modifierButton'
-                        (ngModelChange)='save()'
-                        >
-                        <option [value]='getPins().NONE'>None</option>
-                        <option [value]='getPins().TOUCH_IN_RC' *ngIf='gyro.modifierButton===getPins().TOUCH_IN_RC'>Hexagon surface (rc)</option>
-                        <option [value]='getPins().TOUCH_IN'>Hexagon surface</option>
-                        <option [value]='getPins().A'>A</option>
-                        <option [value]='getPins().B'>B</option>
-                        <option [value]='getPins().X'>X</option>
-                        <option [value]='getPins().Y'>Y</option>
-                        <option [value]='getPins().DPAD_LEFT'>DPad Left</option>
-                        <option [value]='getPins().DPAD_RIGHT'>DPad Right</option>
-                        <option [value]='getPins().DPAD_UP'>DPad Up</option>
-                        <option [value]='getPins().DPAD_DOWN'>DPad Down</option>
-                        <option [value]='getPins().L1'>L1</option>
-                        <option [value]='getPins().L2'>L2</option>
-                        <option [value]='getPins().L3'>L3</option>
-                        <option [value]='getPins().L4'>L4</option>
-                        <option [value]='getPins().R1'>R1</option>
-                        <option [value]='getPins().R2'>R2</option>
-                        <option [value]='getPins().R3'>R3</option>
-                        <option [value]='getPins().R4'>R4</option>
-                        <option [value]='getPins().SELECT_1'>Select</option>
-                        <option [value]='getPins().SELECT_2'>Select (2)</option>
-                        <option [value]='getPins().START_1'>Start</option>
-                        <option [value]='getPins().START_2'>Start (2)</option>
-                    </select>
-                </div>
+                <ng-container *ngTemplateOutlet='pinSelect; context: {$implicit: gyro, field: "modifierButton"}' />
             </div>
             <div class='block'>
                 <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: gyro.modifierX, caption: true}' />
