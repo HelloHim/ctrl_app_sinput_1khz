@@ -82,8 +82,9 @@ export class Profiles {
   async fetchProfileTimed(profileIndex: number, strict: boolean) {
     const start = performance.now()
     await this.fetchProfileSections(profileIndex, strict)
-    await this.fetchLayers(profileIndex)
-    this.loaded[profileIndex] = true
+    // Not complete if its layers are unknown, so it is read again before it is
+    // saved to a file.
+    this.loaded[profileIndex] = await this.fetchLayers(profileIndex)
     // Each section is one request to the controller, so this time is mostly
     // the controller's response latency.
     const ms = Math.round(performance.now() - start)
@@ -180,6 +181,7 @@ export class Profiles {
   async ensureProfileLoaded(profileIndex: number) {
     if (this.loaded[profileIndex]) return
     await this.fetchProfile(profileIndex, false)
+    if (!this.loaded[profileIndex]) throw Error(`Could not read the layers of profile ${profileIndex}`)
   }
 
   // With a layer slot, the profile as it is while that layer is on.
@@ -190,21 +192,26 @@ export class Profiles {
 
   // Older firmware answers with zeros. It must never be sent a layer index, as
   // it would take it for a profile that does not exist and write out of bounds.
+  // Returns whether it is known, in layersSupported, if there are layers.
   async checkLayers() {
-    if (this.layersChecked) return this.layersSupported
+    if (this.layersChecked) return true
     try {
       const share = await this.device.tryGetConfig(ConfigIndex.LAYERS)
       this.layersSupported = share.presetIndex >= LAYER_COUNT && share.values[0] === 1
       this.layersChecked = true
+      return true
     } catch (error) {
       console.warn(error)
+      return this.layersSupported  // As answered before, if it was.
     }
-    return this.layersSupported
   }
 
+  // Returns false if it could not tell whether there are layers.
   async fetchLayers(profileIndex: number) {
     // The home profile has no layers.
-    if (profileIndex == 0 || !await this.checkLayers()) return
+    if (profileIndex == 0) return true
+    if (!await this.checkLayers()) return false
+    if (!this.layersSupported) return true
     for (const layer of LAYERS) {
       const slot = layerSlot(profileIndex, layer)
       const meta = await this.device.tryGetSection(slot, SectionIndex.META) as CtrlSectionMeta
@@ -215,6 +222,7 @@ export class Profiles {
       this.layers[slot] = {meta, sections}
       delete this.views[slot]
     }
+    return true
   }
 
   buildLayerView(slot: number) {
@@ -321,12 +329,16 @@ export class Profiles {
       }
     }
     sections = this.upgradeFrom097(sections)
+    // Checked before writing anything, so a profile is not left half loaded.
+    if (profileIndex != 0 && !await this.checkLayers()) {
+      throw Error('Could not tell whether the controller has layers')
+    }
     for(let section of sections) {
       console.log('Section from blob', section)
       await this.device.trySetSection(profileIndex, section)
     }
     // The file replaces the whole profile, layers included.
-    if (profileIndex != 0 && await this.checkLayers()) {
+    if (profileIndex != 0 && this.layersSupported) {
       await this.fetchLayers(profileIndex)
       for (const layer of LAYERS) {
         const slot = layerSlot(profileIndex, layer)

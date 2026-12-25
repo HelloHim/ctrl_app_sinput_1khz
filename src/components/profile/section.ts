@@ -78,6 +78,7 @@ export class SectionComponent {
   }
 
   ngOnChanges() {
+    this.fileError = ''
     this.fetchMouseCounts()
   }
 
@@ -268,15 +269,28 @@ export class SectionComponent {
     this.profiles.fetchProfile(this.profileIndex, true)
   }
 
+  fileError = ''  // Shown under the load and save buttons.
+
   async profileLoad(files: File[]) {
-    const reader = new FileReader()
-    reader.onload = (event: any) => {
-      this.profiles.loadFromBlob(this.profileIndex, new Uint8Array(event.target.result))
+    this.fileError = ''
+    try {
+      const data = new Uint8Array(await files[0].arrayBuffer())
+      await this.profiles.loadFromBlob(this.profileIndex, data)
+    } catch (error) {
+      console.error('Load from file failed', error)
+      this.fileError = 'Could not load the file. Check the controller and try again.'
     }
-    reader.readAsArrayBuffer(files[0])
   }
 
   async profileSave() {
+    this.fileError = ''
+    try {
+      await this.profiles.ensureProfileLoaded(this.profileIndex)
+    } catch (error) {
+      console.error('Save to file failed', error)
+      this.fileError = 'Could not read the whole profile, so nothing was saved. Try again.'
+      return
+    }
     const profileName = this.profiles.getProfile(this.profileIndex).meta.name
     const filename = `${profileName}.ctrl`
     const data = this.profiles.saveToBlob(this.profileIndex)

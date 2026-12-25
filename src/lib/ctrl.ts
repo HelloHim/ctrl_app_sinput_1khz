@@ -463,6 +463,8 @@ export class CtrlSectionMeta extends CtrlSection {
   }
 
   replaceContentsWith(meta: CtrlSectionMeta) {
+    this.profileIndex = meta.profileIndex
+    this.sectionIndex = meta.sectionIndex
     this.name = meta.name
     this.controlByte = meta.controlByte
     this.versionMajor = meta.versionMajor
@@ -510,6 +512,15 @@ export class CtrlButton extends CtrlSection {
     if (this.sticky) mode = ButtonMode.STICKY
     if (mode === 0) mode = ButtonMode.NORMAL
     return mode
+  }
+
+  // Whether the mode uses a group of actions. The ones it does not use can
+  // still hold actions, for example after turning the long press off.
+  usesGroup(index: number) {
+    const mode = this.mode()
+    if (index == 1) return Boolean(mode & (ButtonMode.HOLD | ButtonMode.STICKY))
+    if (index == 2) return Boolean(mode & ButtonMode.DOUBLE)
+    return true
   }
 
   static override decode(buffer: Uint8Array) {

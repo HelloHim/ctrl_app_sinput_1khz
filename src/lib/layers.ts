@@ -47,9 +47,15 @@ export function cloneSection(section: CtrlSection, slot: number): CtrlSection {
   return Ctrl.decode(new Uint8Array(data)) as CtrlSection
 }
 
+function groupIsUsed(section: CtrlButton | CtrlRotary, index: number) {
+  return section instanceof CtrlRotary || section.usesGroup(index)
+}
+
 export function sectionSwitchesLayer(section: CtrlSection) {
   if (!(section instanceof CtrlButton) && !(section instanceof CtrlRotary)) return false
-  return section.actions.some((group) => group.asArray().some(isLayerAction))
+  return section.actions.some((group, i) => (
+    groupIsUsed(section, i) && group.asArray().some(isLayerAction)
+  ))
 }
 
 // The buttons of a stick, which lock its settings if one switches layers.
@@ -93,6 +99,7 @@ export function layerTriggers(main: Profile, layer: number) {
   for (const section of main.getSections()) {
     if (!(section instanceof CtrlButton) && !(section instanceof CtrlRotary)) continue
     section.actions.forEach((group, i) => {
+      if (!groupIsUsed(section, i)) return
       const isHold = group.has(hold)
       if (!isHold && !group.has(toggle)) return
       let press = ''
