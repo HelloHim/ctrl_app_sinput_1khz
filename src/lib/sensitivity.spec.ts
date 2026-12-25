@@ -129,16 +129,16 @@ describe('Sensitivity saved on the controller', () => {
     const axis = CtrlGyroAxis.default()
     axis.sectionIndex = SectionIndex.GYRO_Y
     axis.labels = ['', '']
-    axis.precise = 15995
-    axis.relative = true
-    axis.ratio = RATIO_MAX
-    const read = await saveAndRead(axis)
+    axis.sensitivity.precise = 15995
+    axis.sensitivity.relative = true
+    axis.sensitivity.ratio = RATIO_MAX
+    const read = (await saveAndRead(axis)).sensitivity
     expect([read.sens, read.sensFine, read.precise]).toEqual([1599, 5, 15995])
     expect([read.relative, read.ratio]).toEqual([true, RATIO_MAX])
   })
 
   it('reads an axis that was never set as 1.00', () => {
-    expect(new FakeDevice().read<CtrlGyroAxis>(1, SectionIndex.GYRO_X).precise).toBe(1000)
+    expect(new FakeDevice().read<CtrlGyroAxis>(1, SectionIndex.GYRO_X).sensitivity.precise).toBe(1000)
   })
 
   it('keeps the values of the button modifier', async () => {

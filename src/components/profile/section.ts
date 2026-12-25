@@ -7,20 +7,15 @@ import { FormsModule } from '@angular/forms'
 import { ActionSelectorComponent } from './action_selector'
 import { InputNumberComponent } from 'components/input_number/input_number'
 import { MapperComponent } from 'components/profile/mapper'
+import { GyroSensitivityComponent } from './gyro_sensitivity'
+import { StickEdit, StickSensitivityComponent } from './stick_sensitivity'
 import { WebusbService } from 'services/webusb'
 import { Profile } from 'lib/profile'
 import { CtrlSection, CtrlSectionMeta, CtrlButton, CtrlRotary, ConfigIndex } from 'lib/ctrl'
 import { CtrlThumbstick, CtrlGyro, CtrlGyroAxis, CtrlHome, CtrlRotarySettings } from 'lib/ctrl'
 import { SectionIndex, sectionIsAnalog } from 'lib/ctrl'
-import {
-  TIME_DOUBLE_DEFAULT, TIME_HOLD_DEFAULT, TIME_HOLD_LONG_DEFAULT,
-} from 'lib/timing'
-import {
-  countsFromConfigValues, degreesFromPixels, pixelsFromDegrees, STICK_DEGREES_MIN, STICK_DEGREES_MAX,
-  Bounds, SENS_MIN, SENS_MAX, RATIO_MIN, RATIO_MAX, preciseFromRatio, ratioFromPrecise,
-  preciseBounds, ratioBounds, horizontalBoundsRelative, horizontalBoundsAbsolute,
-  formatPrecise, formatRatio,
-} from 'lib/sensitivity'
+import { Timing, TIMINGS } from 'lib/timing'
+import { Sensitivity, countsFromConfigValues } from 'lib/sensitivity'
 import { ThumbstickMode, GyroMode, GyroSpace } from 'lib/ctrl'
 import { HID, isAxis, isMouseAxis, isScrollAxis, isGamepadAxis, isSinputAction, isLayerAction, layerOfAction } from 'lib/hid'
 import { PinV0, PinV1 } from 'lib/pin'
@@ -38,6 +33,8 @@ import { plotCircle, plotRamp, plotRotation } from 'lib/plot'
     InputNumberComponent,
     ActionSelectorComponent,
     MapperComponent,
+    GyroSensitivityComponent,
+    StickSensitivityComponent,
   ],
   templateUrl: './section.html',
   styleUrls: ['./section.sass']
@@ -58,6 +55,7 @@ export class SectionComponent {
   SectionIndex = SectionIndex
   GyroMode = GyroMode
   ThumbstickMode = ThumbstickMode
+  TIMINGS = TIMINGS
 
   // Plots.
   canvasCircle!: ElementRef<HTMLCanvasElement>
@@ -94,67 +92,8 @@ export class SectionComponent {
     }
   }
 
-  // The thumbstick mouse sensitivity is stored in hundreds of pixels per second
-  // (as always). It is shown and edited as degrees per second too, worked out
-  // with the dots per 360 of the active preset. One of the two is edited (the
-  // degrees at first) and the other follows it. stickLive holds the pixels per
-  // second while a button is held.
-  stickEdit: 'degrees' | 'pixels' = 'degrees'
-  stickLive: number | null = null
-
-  // Degrees per second in tens, the unit of the number input.
-  getStickDegreesRaw(thumbstick: CtrlThumbstick) {
-    return degreesFromPixels(thumbstick.sens_mouse * 100, this.mouseCounts) / 10
-  }
-
-  // Pixels per second, being edited or not.
-  getStickPixelsShown(thumbstick: CtrlThumbstick) {
-    return this.stickLive ?? thumbstick.sens_mouse * 100
-  }
-
-  getStickDegreesShown(thumbstick: CtrlThumbstick) {
-    return Math.round(this.getStickPixelsShown(thumbstick) * 360 / this.mouseCounts)
-  }
-
-  // Pixels per second (a multiple of 100) of a number of tens of degrees.
-  stickPixelsFromRaw(raw: number) {
-    return Math.max(1, Math.round(pixelsFromDegrees(raw * 10, this.mouseCounts) / 100)) * 100
-  }
-
-  // Limits of the pixels, in hundreds, so they match the limits of the degrees.
-  getStickPixelsBounds(thumbstick: CtrlThumbstick) {
-    const min = this.stickPixelsFromRaw(STICK_DEGREES_MIN / 10) / 100
-    const max = Math.min(this.stickPixelsFromRaw(STICK_DEGREES_MAX / 10) / 100, 65535)
-    return {
-      min: Math.min(min, thumbstick.sens_mouse) * 100,
-      max: Math.max(max, thumbstick.sens_mouse) * 100,
-    }
-  }
-
-  setStickLiveDegrees(raw: number) {
-    this.stickLive = this.stickPixelsFromRaw(raw)
-  }
-
-  setStickLivePixels(raw: number) {
-    this.stickLive = Math.round(raw) * 100
-  }
-
-  setStickDegrees(thumbstick: CtrlThumbstick, raw: number) {
-    thumbstick.sens_mouse = this.stickPixelsFromRaw(raw) / 100
-    this.stickLive = null
-    this.save()
-  }
-
-  setStickPixels(thumbstick: CtrlThumbstick, raw: number) {
-    thumbstick.sens_mouse = Math.round(raw)
-    this.stickLive = null
-    this.save()
-  }
-
-  selectStickEdit(mode: 'degrees' | 'pixels') {
-    this.stickEdit = mode
-    this.stickLive = null
-  }
+  // Which stick sensitivity is edited. Kept here to stay the same on both sticks.
+  stickEdit: StickEdit = 'degrees'
 
   ngAfterViewChecked() {
     this.plot()
@@ -451,85 +390,21 @@ export class SectionComponent {
 
   // Button timing of the profile (double press, long press and very long
   // press). Zero in the profile is the default, which is what is shown.
-  getTimeDouble = (meta: CtrlSectionMeta) => meta.timeDouble || TIME_DOUBLE_DEFAULT
-  getTimeHold = (meta: CtrlSectionMeta) => meta.timeHold || TIME_HOLD_DEFAULT
-  getTimeHoldLong = (meta: CtrlSectionMeta) => meta.timeHoldLong || TIME_HOLD_LONG_DEFAULT
+  getTime = (meta: CtrlSectionMeta, timing: Timing) => meta[timing.field] || timing.default
 
-  setTimeDouble(meta: CtrlSectionMeta, value: number) {
-    meta.timeDouble = Math.round(value)
-    this.save()
-  }
-
-  setTimeHold(meta: CtrlSectionMeta, value: number) {
-    meta.timeHold = Math.round(value)
-    this.save()
-  }
-
-  setTimeHoldLong(meta: CtrlSectionMeta, value: number) {
-    meta.timeHoldLong = Math.round(value)
+  setTime(meta: CtrlSectionMeta, timing: Timing, value: number) {
+    meta[timing.field] = Math.round(value)
     this.save()
   }
 
   resetTiming(meta: CtrlSectionMeta) {
-    meta.timeDouble = 0
-    meta.timeHold = 0
-    meta.timeHoldLong = 0
+    for (const timing of TIMINGS) meta[timing.field] = 0
     this.save()
   }
 
-  // The sensitivity (RWS) of an axis is stored in percent, so round away
-  // float noise. Changing the horizontal one also moves the vertical one when
-  // that is tuned relative to it.
-  async setGyroSens(axis: CtrlGyroAxis, value: number) {
-    axis.sens = Math.round(value)
-    axis.sensFine = 0
-    await this.saveAxis(axis)
-    if (axis.sectionIndex == SectionIndex.GYRO_X) {
-      const vertical = this.getVerticalFor(axis)
-      if (vertical.relative) {
-        vertical.precise = preciseFromRatio(axis.sens, vertical.ratio)
-        await this.saveAxis(vertical)
-      }
-    }
-  }
-
-  // The vertical (pitch) axis is tuned either as its own value (absolute) or
-  // as a ratio of the horizontal (yaw) one. The value is always stored, and
-  // so is which of the two is being edited, and the ratio. The one not being
-  // edited follows live (sensLive is the vertical value in thousandths while
-  // a button is held).
-  sensLive: number | null = null
-  sensLiveAxis?: CtrlGyroAxis
-
-  isGyroVertical = (axis: CtrlGyroAxis) => axis.sectionIndex == SectionIndex.GYRO_Y
-
-  isSensEditRatio = (axis: CtrlGyroAxis) => this.isGyroVertical(axis) && axis.relative
-
-  getGyroHorizontal() {
-    const profile = this.profiles.getProfile(this.profileIndex) as Profile
-    return profile.gyroX
-  }
-
-  getGyroVertical() {
-    const profile = this.profiles.getProfile(this.profileIndex) as Profile
-    return profile.gyroY
-  }
-
-  // The button modifier has a pair of sensitivities of its own.
-  isModifierAxis(axis: CtrlGyroAxis) {
-    if (!(this.section instanceof CtrlGyro)) return false
-    return axis === this.section.modifierX || axis === this.section.modifierY
-  }
-
-  getVerticalFor(axis: CtrlGyroAxis) {
-    return this.isModifierAxis(axis) ? this.getSectionAsGyro().modifierY : this.getGyroVertical()
-  }
-
-  // The horizontal sensitivity that goes with a vertical one.
-  getHorizontal(axis: CtrlGyroAxis) {
-    if (this.isModifierAxis(axis)) return this.getSectionAsGyro().modifierX.sens || 100
-    const profile = this.profiles.getProfile(this.profileIndex) as Profile
-    return profile.gyroX.sens || 100
+  getGyroAxes() {
+    const { gyroX, gyroY, gyroZ } = this.profiles.getProfile(this.profileIndex) as Profile
+    return [gyroX, gyroY, gyroZ]
   }
 
   // Starts from the normal sensitivities, so turning it on changes nothing
@@ -539,84 +414,13 @@ export class SectionComponent {
     const untouched = gyro.modifierButton == 0 &&
       gyro.modifierX.sens == 100 && gyro.modifierY.precise == 1000
     if (gyro.modifierEnabled && untouched) {
-      gyro.modifierX.sens = this.getGyroHorizontal().sens || 100
-      gyro.modifierY.precise = this.getGyroVertical().precise
-      gyro.modifierY.relative = this.getGyroVertical().relative
-      gyro.modifierY.ratio = this.getGyroVertical().ratio
+      const [x, y] = this.getGyroAxes().map((axis) => axis.sensitivity)
+      gyro.modifierX.sens = x.sens || 100
+      gyro.modifierY.precise = y.precise
+      gyro.modifierY.relative = y.relative
+      gyro.modifierY.ratio = y.ratio
     }
     this.save()
-  }
-
-  // Bounds in display units (what the number shows).
-  getSensBounds(axis: CtrlGyroAxis) {
-    let bounds: Bounds = { min: SENS_MIN, max: SENS_MAX }
-    if (axis.sectionIndex == SectionIndex.GYRO_X) {
-      const vertical = this.getVerticalFor(axis)
-      bounds = vertical.relative
-        ? horizontalBoundsRelative(vertical.ratio, axis.sens)
-        : horizontalBoundsAbsolute(vertical.precise, axis.sens)
-    }
-    return { min: bounds.min / 100, max: bounds.max / 100 }
-  }
-
-  getPreciseBounds(axis: CtrlGyroAxis) {
-    const bounds = preciseBounds(this.getHorizontal(axis), axis.precise)
-    return { min: bounds.min / 1000, max: bounds.max / 1000 }
-  }
-
-  getRatioBounds(axis: CtrlGyroAxis) {
-    const bounds = ratioBounds(this.getHorizontal(axis), this.getRatio(axis))
-    return { min: bounds.min / 100, max: bounds.max / 100 }
-  }
-
-  // The stored ratio, or the one worked out from the value when absolute.
-  getRatio(axis: CtrlGyroAxis) {
-    if (axis.relative && axis.ratio) return axis.ratio
-    return ratioFromPrecise(this.getHorizontal(axis), axis.precise)
-  }
-
-  getLive = (axis: CtrlGyroAxis) => this.sensLiveAxis === axis ? this.sensLive : null
-
-  getPreciseShown = (axis: CtrlGyroAxis) => formatPrecise(this.getLive(axis) ?? axis.precise)
-
-  getRatioShown = (axis: CtrlGyroAxis) => {
-    const live = this.getLive(axis)
-    return formatRatio(
-      live == null ? this.getRatio(axis) : ratioFromPrecise(this.getHorizontal(axis), live)
-    )
-  }
-
-  setPreciseLive(axis: CtrlGyroAxis, value: number) {
-    this.sensLiveAxis = axis
-    this.sensLive = Math.round(value)
-  }
-
-  setRatioLive(axis: CtrlGyroAxis, value: number) {
-    this.sensLiveAxis = axis
-    this.sensLive = preciseFromRatio(this.getHorizontal(axis), Math.round(value))
-  }
-
-  setPrecise(axis: CtrlGyroAxis, value: number) {
-    axis.precise = Math.round(value)
-    this.sensLive = null
-    this.saveAxis(axis)
-  }
-
-  setRatio(axis: CtrlGyroAxis, value: number) {
-    axis.ratio = Math.round(value)
-    axis.precise = preciseFromRatio(this.getHorizontal(axis), axis.ratio)
-    this.sensLive = null
-    this.saveAxis(axis)
-  }
-
-  selectSensEdit(axis: CtrlGyroAxis, relative: boolean) {
-    this.sensLive = null
-    if (axis.relative == relative) return
-    // Work the ratio out from the value before switching: once relative is
-    // set, getRatio returns the stored ratio, which is from an earlier time.
-    if (relative) axis.ratio = Math.min(Math.max(this.getRatio(axis), RATIO_MIN), RATIO_MAX)
-    axis.relative = relative
-    this.saveAxis(axis)
   }
 
   // Clearing is the Off choice of the mouse gyro. The absolute axis mode has
@@ -635,8 +439,7 @@ export class SectionComponent {
   getMouseGyro(gyro: CtrlGyro): MouseGyro {
     if (gyro.space == GyroSpace.WORLD) return 'world'
     if (gyro.space == GyroSpace.PLAYER) return 'player'
-    const profile = this.profiles.getProfile(this.profileIndex) as Profile
-    const bound = [profile.gyroX, profile.gyroY, profile.gyroZ].some((axis) => (
+    const bound = this.getGyroAxes().some((axis) => (
       axis.actions.some((group) => group.asArray().some((action) => action != 0))
     ))
     return bound ? 'local' : 'off'
@@ -658,8 +461,7 @@ export class SectionComponent {
   // mouse horizontally and pitch moves it vertically. The gyro mode is not
   // touched.
   async quickApplyGyro(preset: GyroQuickApply) {
-    const profile = this.profiles.getProfile(this.profileIndex) as Profile
-    const axes = [profile.gyroX, profile.gyroY, profile.gyroZ]
+    const axes = this.getGyroAxes()
     for (let i = 0; i < axes.length; i++) {
       const axis = axes[i]
       if (preset.axes[i] == 'mouse') {
@@ -677,11 +479,12 @@ export class SectionComponent {
     }
   }
 
-  // The sensitivity can be edited from the gyro settings too, so an axis is
-  // saved by itself and not as the section of the page.
-  saveAxis = async (axis: CtrlGyroAxis) => {
-    if (this.isModifierAxis(axis)) return this.save()
-    await this.webusb.trySetSection(this.profileIndex, axis)
+  // The sensitivity of an axis can be edited from the gyro settings and from
+  // the page of the other axis, so that axis is saved and not the section of
+  // the page. The ones of the button modifier are in the gyro settings.
+  saveSensitivity = async (changed: Sensitivity) => {
+    const axis = this.getGyroAxes().find((axis) => axis.sensitivity === changed)
+    await this.webusb.trySetSection(this.profileIndex, axis ?? this.section)
   }
 
   save = async () => {

@@ -46,6 +46,26 @@ export const PRECISE_MAX = 16000
 export const RATIO_MIN = 5
 export const RATIO_MAX = 1600
 
+// The sensitivity of a gyro axis, or of the button modifier.
+export class Sensitivity {
+  constructor(
+    public sens = 100,
+    public sensFine = 0,  // Tenths of a percent on top of sens (0 to 9).
+    public relative = false,  // Vertical one tuned relative to the horizontal.
+    public ratio = 0,  // That ratio, in percent.
+  ) {}
+
+  // In thousandths (percent times ten, plus the fine part).
+  get precise() {
+    return (this.sens || 100) * 10 + this.sensFine
+  }
+
+  set precise(value: number) {
+    this.sens = Math.floor(value / 10)
+    this.sensFine = value % 10
+  }
+}
+
 export interface Bounds { min: number, max: number }
 
 // Widens the bounds to include the current value, so a value that is already

@@ -1,0 +1,36 @@
+<!--
+SPDX-License-Identifier: GPL-2.0-only
+-->
+
+<div class='sensrows'>
+    <div class='sensrow' [class.active]='edit=="degrees"' (click)='selectEdit("degrees")'>
+        <div class='caption'>Degrees per second</div>
+        <app-input-number
+            *ngIf='edit=="degrees"'
+            [value]='getDegreesRaw()'
+            (live)='setDegreesLive($event)'
+            (update)='setDegrees($event)'
+            [min]='STICK_DEGREES_MIN'
+            [max]='STICK_DEGREES_MAX'
+            [step]='10'
+            [factor]='10'
+            [accelerate]='true'
+        />
+        <div class='readout' *ngIf='edit!="degrees"'>{{getDegreesShown()}}</div>
+    </div>
+    <div class='sensrow' [class.active]='edit=="pixels"' (click)='selectEdit("pixels")'>
+        <div class='caption'>Pixels per second</div>
+        <app-input-number
+            *ngIf='edit=="pixels"'
+            [value]='thumbstick.sens_mouse'
+            (live)='setPixelsLive($event)'
+            (update)='setPixels($event)'
+            [min]='getPixelsBounds().min'
+            [max]='getPixelsBounds().max'
+            [step]='100'
+            [factor]='100'
+            [accelerate]='true'
+        />
+        <div class='readout' *ngIf='edit!="pixels"'>{{getPixelsShown()}}</div>
+    </div>
+</div>

@@ -4,6 +4,7 @@
 import { HID } from 'lib/hid'
 import { uint64_to_uint8_array } from 'lib/bigint'
 import { ActionGroup } from './actions'
+import { Sensitivity } from 'lib/sensitivity'
 
 export const PACKAGE_SIZE = 64
 
@@ -794,11 +795,10 @@ export enum GyroSpace {
 
 export class CtrlGyro extends CtrlSection {
   // Button sensitivity modifier: other sensitivities while a button is held.
-  // Kept in the shape of the two gyro axes, so they are edited the same way.
   modifierEnabled = false
   modifierButton = 0
-  modifierX = CtrlGyroAxis.modifier(SectionIndex.GYRO_X)
-  modifierY = CtrlGyroAxis.modifier(SectionIndex.GYRO_Y)
+  modifierX = new Sensitivity()  // Horizontal.
+  modifierY = new Sensitivity()  // Vertical.
 
   // How the mouse gyro reads rotation. World and player space move the mouse
   // whatever the axes are bound to, so they have an inversion of their own,
@@ -872,35 +872,13 @@ export class CtrlGyroAxis extends CtrlSection {
     public minAngle = 0,
     public maxAngle = 0,
     public labels: string[],
-    public sens = 0,
-    public sensFine = 0,  // Tenths of a percent on top of sens (0 to 9).
-    public relative = false,  // Vertical axis tuned relative to the horizontal.
-    public ratio = 0,  // That ratio, in percent.
+    public sensitivity = new Sensitivity(0),
   ) {
     super(1, DeviceId.ALPAKKA, MessageType.SECTION_SHARE)
   }
 
   static default() {
     return new CtrlGyroAxis(0, 0, Array(2).fill(ActionGroup.empty(4)), 0, 0, [])
-  }
-
-  // Holds one sensitivity of the button modifier. It is stored in the gyro
-  // settings, never sent as a section of its own.
-  static modifier(sectionIndex: SectionIndex) {
-    const axis = CtrlGyroAxis.default()
-    axis.sectionIndex = sectionIndex
-    axis.sens = 100
-    return axis
-  }
-
-  // The sensitivity in thousandths (percent times ten, plus the fine part).
-  get precise() {
-    return (this.sens || 100) * 10 + this.sensFine
-  }
-
-  set precise(value: number) {
-    this.sens = Math.floor(value / 10)
-    this.sensFine = value % 10
   }
 
   static override decode(buffer: Uint8Array) {
@@ -918,10 +896,12 @@ export class CtrlGyroAxis extends CtrlSection {
         string_from_slice(buffer, 16, 30),  // Label negative.
         string_from_slice(buffer, 30, 44),  // Label positive.
       ],
-      (data[44] | (data[45] << 8)) || 100,  // Sens (16 bit, high byte in the padding).
-      Math.min(data[46], 9),  // Sens fine.
-      data[47] == 1,  // Relative.
-      data[48] | (data[49] << 8),  // Ratio.
+      new Sensitivity(
+        (data[44] | (data[45] << 8)) || 100,  // Sens (16 bit, high byte in the padding).
+        Math.min(data[46], 9),  // Sens fine.
+        data[47] == 1,  // Relative.
+        data[48] | (data[49] << 8),  // Ratio.
+      ),
     )
   }
 
@@ -935,12 +915,12 @@ export class CtrlGyroAxis extends CtrlSection {
       this.maxAngle,
       ...string_to_buffer(14, this.labels[0]),
       ...string_to_buffer(14, this.labels[1]),
-      this.sens & 0xFF,
-      this.sens >> 8,  // High byte of the sensitivity.
-      this.sensFine,
-      this.relative ? 1 : 0,
-      this.ratio & 0xFF,
-      this.ratio >> 8,
+      this.sensitivity.sens & 0xFF,
+      this.sensitivity.sens >> 8,  // High byte of the sensitivity.
+      this.sensitivity.sensFine,
+      this.sensitivity.relative ? 1 : 0,
+      this.sensitivity.ratio & 0xFF,
+      this.sensitivity.ratio >> 8,
     ]
   }
 }

@@ -70,42 +70,16 @@ Copyright (C) 2023, Input Labs Oy.
             <div class='material' (click)='showDialogHelp("button-timing")'>live_help</div>
         </div>
         <div class='sensrows'>
-            <div class='sensrow plain'>
-                <div class='caption'>Double press</div>
+            <div class='sensrow plain' *ngFor='let timing of TIMINGS'>
+                <div class='caption'>{{timing.label}}</div>
                 <app-input-number
-                    [value]='getTimeDouble(meta)'
-                    (update)='setTimeDouble(meta, $event)'
+                    [value]='getTime(meta, timing)'
+                    (update)='setTime(meta, timing, $event)'
                     [unit]="'ms'"
-                    [min]='50'
-                    [max]='1000'
-                    [step]='5'
-                    [snapStep]='5'
-                    [accelerate]='true'
-                />
-            </div>
-            <div class='sensrow plain'>
-                <div class='caption'>Long press</div>
-                <app-input-number
-                    [value]='getTimeHold(meta)'
-                    (update)='setTimeHold(meta, $event)'
-                    [unit]="'ms'"
-                    [min]='50'
-                    [max]='2000'
-                    [step]='5'
-                    [snapStep]='5'
-                    [accelerate]='true'
-                />
-            </div>
-            <div class='sensrow plain'>
-                <div class='caption'>Very long press</div>
-                <app-input-number
-                    [value]='getTimeHoldLong(meta)'
-                    (update)='setTimeHoldLong(meta, $event)'
-                    [unit]="'ms'"
-                    [min]='500'
-                    [max]='10000'
-                    [step]='50'
-                    [snapStep]='50'
+                    [min]='timing.min'
+                    [max]='timing.max'
+                    [step]='timing.step'
+                    [snapStep]='timing.step'
                     [accelerate]='true'
                 />
             </div>
@@ -446,38 +420,13 @@ Copyright (C) 2023, Input Labs Oy.
                     [disabledMessage]="'N/A'"
                 />
             </div>
-            <div class='sensrows' *ngIf='thumbstickHasMouseAxis(thumbstick) && mouseCounts'>
-                <div class='sensrow' [class.active]='stickEdit=="degrees"' (click)='selectStickEdit("degrees")'>
-                    <div class='caption'>Degrees per second</div>
-                    <app-input-number
-                        *ngIf='stickEdit=="degrees"'
-                        [value]='getStickDegreesRaw(thumbstick)'
-                        (live)='setStickLiveDegrees($event)'
-                        (update)='setStickDegrees(thumbstick, $event)'
-                        [min]='10'
-                        [max]='6400'
-                        [step]='10'
-                        [factor]='10'
-                        [accelerate]='true'
-                    />
-                    <div class='readout' *ngIf='stickEdit!="degrees"'>{{getStickDegreesShown(thumbstick)}}</div>
-                </div>
-                <div class='sensrow' [class.active]='stickEdit=="pixels"' (click)='selectStickEdit("pixels")'>
-                    <div class='caption'>Pixels per second</div>
-                    <app-input-number
-                        *ngIf='stickEdit=="pixels"'
-                        [value]='thumbstick.sens_mouse'
-                        (live)='setStickLivePixels($event)'
-                        (update)='setStickPixels(thumbstick, $event)'
-                        [min]='getStickPixelsBounds(thumbstick).min'
-                        [max]='getStickPixelsBounds(thumbstick).max'
-                        [step]='100'
-                        [factor]='100'
-                        [accelerate]='true'
-                    />
-                    <div class='readout' *ngIf='stickEdit!="pixels"'>{{getStickPixelsShown(thumbstick)}}</div>
-                </div>
-            </div>
+            <app-stick-sensitivity
+                *ngIf='thumbstickHasMouseAxis(thumbstick) && mouseCounts'
+                [thumbstick]='thumbstick'
+                [mouseCounts]='mouseCounts'
+                [(edit)]='stickEdit'
+                [save]='save'
+            />
         </div>
         <div class='block' *ngIf='thumbstick.mode==ThumbstickMode.DIR4'>
             <div class='subtitle'>
@@ -837,6 +786,57 @@ Copyright (C) 2023, Input Labs Oy.
                 <option [value]='GyroMode.OFF'>Off</option>
                 <option [value]='GyroMode.ALWAYS_ON'>Always On</option>
                 <option [value]='GyroMode.TOUCH_OFF'>Touch Off</option>
+                <option [value]='GyroMode.TOUCH_ON'>Touch On</option>
+                <option [value]='GyroMode.AXIS_ABSOLUTE'>As absolute axis</option>
+            </select>
+        </div>
+    </div>
+    <div class='block' *ngIf='gyro.mode==GyroMode.TOUCH_ON || gyro.mode==GyroMode.TOUCH_OFF'>
+        <div class='subtitle'>Engage surface/button:</div>
+        <ng-container *ngTemplateOutlet='pinSelect; context: {$implicit: gyro, field: "engage"}' />
+    </div>
+    <div class='block' *ngIf='gyro.mode != GyroMode.AXIS_ABSOLUTE'>
+        <div class='subtitle'>
+            Real World Sensitivity (RWS):
+            <div class='material' (click)='showDialogHelp("gyro-sens-multiplier")'>live_help</div>
+        </div>
+        <app-gyro-sensitivity
+            [horizontal]='getGyroAxes()[0].sensitivity'
+            [vertical]='getGyroAxes()[1].sensitivity'
+            [save]='saveSensitivity'
+        />
+    </div>
+    <ng-container *ngIf='gyro.mode != GyroMode.AXIS_ABSOLUTE'>
+        <div class='block'>
+            <div class='subtitle'>
+                Button sensitivity modifier:
+                <div class='material' (click)='showDialogHelp("gyro-modifier")'>live_help</div>
+            </div>
+            <div class='island'>
+                <div class='iconaction'>
+                    <span class='name'>Enabled</span>
+                    <span class='material' [class.on]='gyro.modifierEnabled' (click)='toggleModifier(gyro)'>
+                        {{gyro.modifierEnabled ? 'check_box' : 'check_box_outline_blank'}}
+                    </span>
+                </div>
+            </div>
+        </div>
+        <ng-container *ngIf='gyro.modifierEnabled'>
+            <div class='block'>
+                <div class='subtitle'>Button:</div>
+                <ng-container *ngTemplateOutlet='pinSelect; context: {$implicit: gyro, field: "modifierButton"}' />
+            </div>
+            <div class='block'>
+                <app-gyro-sensitivity
+                    [horizontal]='gyro.modifierX'
+                    [vertical]='gyro.modifierY'
+                    [save]='saveSensitivity'
+                />
+            </div>
+        </ng-container>
+    </ng-container>
+</div>
+
 <!-- GYRO BUTTON CHOICE (field is the setting that holds it) -->
 <ng-template #pinSelect let-gyro let-field='field'>
     <div class='select'>
@@ -870,51 +870,6 @@ Copyright (C) 2023, Input Labs Oy.
         </select>
     </div>
 </ng-template>
-
-                <option [value]='GyroMode.TOUCH_ON'>Touch On</option>
-                <option [value]='GyroMode.AXIS_ABSOLUTE'>As absolute axis</option>
-            </select>
-        </div>
-    </div>
-    <div class='block' *ngIf='gyro.mode==GyroMode.TOUCH_ON || gyro.mode==GyroMode.TOUCH_OFF'>
-        <div class='subtitle'>Engage surface/button:</div>
-        <ng-container *ngTemplateOutlet='pinSelect; context: {$implicit: gyro, field: "engage"}' />
-    </div>
-    <div class='block' *ngIf='gyro.mode != GyroMode.AXIS_ABSOLUTE'>
-        <div class='subtitle'>
-            Real World Sensitivity (RWS):
-            <div class='material' (click)='showDialogHelp("gyro-sens-multiplier")'>live_help</div>
-        </div>
-        <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: getGyroHorizontal(), caption: true}' />
-        <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: getGyroVertical(), caption: true}' />
-    </div>
-    <ng-container *ngIf='gyro.mode != GyroMode.AXIS_ABSOLUTE'>
-        <div class='block'>
-            <div class='subtitle'>
-                Button sensitivity modifier:
-                <div class='material' (click)='showDialogHelp("gyro-modifier")'>live_help</div>
-            </div>
-            <div class='island'>
-                <div class='iconaction'>
-                    <span class='name'>Enabled</span>
-                    <span class='material' [class.on]='gyro.modifierEnabled' (click)='toggleModifier(gyro)'>
-                        {{gyro.modifierEnabled ? 'check_box' : 'check_box_outline_blank'}}
-                    </span>
-                </div>
-            </div>
-        </div>
-        <ng-container *ngIf='gyro.modifierEnabled'>
-            <div class='block'>
-                <div class='subtitle'>Button:</div>
-                <ng-container *ngTemplateOutlet='pinSelect; context: {$implicit: gyro, field: "modifierButton"}' />
-            </div>
-            <div class='block'>
-                <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: gyro.modifierX, caption: true}' />
-                <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: gyro.modifierY, caption: true}' />
-            </div>
-        </ng-container>
-    </ng-container>
-</div>
 
 <!-- HELP BUTTON SENSITIVITY MODIFIER -->
 <ng-container>
@@ -958,61 +913,6 @@ Copyright (C) 2023, Input Labs Oy.
     </dialog>
 </ng-container>
 
-<!-- GYRO SENSITIVITY ROWS (in the axis page and in the gyro settings) -->
-<ng-template #sensRows let-axis let-caption='caption'>
-        <div class='sensrows'>
-            <div class='sensrow' *ngIf='!isGyroVertical(axis)'>
-                <div class='caption' *ngIf='caption'>Horizontal</div>
-                <app-input-number
-                    [value]='axis.sens'
-                    (update)='setGyroSens(axis, $event)'
-                    [min]='getSensBounds(axis).min'
-                    [max]='getSensBounds(axis).max'
-                    [step]='0.05'
-                    [factor]='0.01'
-                    [decimals]='2'
-                    [snapStep]='5'
-                    [accelerate]='true'
-                />
-            </div>
-            <div class='sensrow' *ngIf='isGyroVertical(axis)' [class.active]='!isSensEditRatio(axis)' (click)='selectSensEdit(axis, false)'>
-                <div class='caption'>Absolute Vertical</div>
-                <app-input-number
-                    *ngIf='!isSensEditRatio(axis)'
-                    [value]='axis.precise'
-                    (live)='setPreciseLive(axis, $event)'
-                    (update)='setPrecise(axis, $event)'
-                    [min]='getPreciseBounds(axis).min'
-                    [max]='getPreciseBounds(axis).max'
-                    [step]='0.05'
-                    [factor]='0.001'
-                    [decimals]='3'
-                    [minDecimals]='2'
-                    [snapStep]='50'
-                    [accelerate]='true'
-                />
-                <div class='readout' *ngIf='isSensEditRatio(axis)'>{{getPreciseShown(axis)}}</div>
-            </div>
-            <div class='sensrow' *ngIf='isGyroVertical(axis)' [class.active]='isSensEditRatio(axis)' (click)='selectSensEdit(axis, true)'>
-                <div class='caption'>Relative to Horizontal</div>
-                <app-input-number
-                    *ngIf='isSensEditRatio(axis)'
-                    [value]='getRatio(axis)'
-                    (live)='setRatioLive(axis, $event)'
-                    (update)='setRatio(axis, $event)'
-                    [min]='getRatioBounds(axis).min'
-                    [max]='getRatioBounds(axis).max'
-                    [step]='0.05'
-                    [factor]='0.01'
-                    [decimals]='2'
-                    [snapStep]='5'
-                    [accelerate]='true'
-                />
-                <div class='readout' *ngIf='!isSensEditRatio(axis)'>{{getRatioShown(axis)}}</div>
-            </div>
-        </div>
-</ng-template>
-
 <!-- GYRO AXIS -->
 <div *ngIf='sectionIsGyroAxis() && getSectionAsGyroAxis() as gyroAxis'>
     <h2>{{getSectionTitle()}}</h2>
@@ -1022,7 +922,19 @@ Copyright (C) 2023, Input Labs Oy.
             Real World Sensitivity (RWS):
             <div class='material' (click)='showDialogHelp("gyro-sens-multiplier")'>live_help</div>
         </div>
-        <ng-container *ngTemplateOutlet='sensRows; context: {$implicit: gyroAxis, caption: false}' />
+        <app-gyro-sensitivity
+            *ngIf='gyroAxis.sectionIndex != SectionIndex.GYRO_Z'
+            [show]="gyroAxis.sectionIndex == SectionIndex.GYRO_Y ? 'vertical' : 'horizontal'"
+            [horizontal]='getGyroAxes()[0].sensitivity'
+            [vertical]='getGyroAxes()[1].sensitivity'
+            [save]='saveSensitivity'
+        />
+        <app-gyro-sensitivity
+            *ngIf='gyroAxis.sectionIndex == SectionIndex.GYRO_Z'
+            show='horizontal'
+            [horizontal]='gyroAxis.sensitivity'
+            [save]='saveSensitivity'
+        />
     </div>
 
     <div class='block'>

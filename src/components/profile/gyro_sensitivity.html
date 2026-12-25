@@ -1,0 +1,59 @@
+<!--
+SPDX-License-Identifier: GPL-2.0-only
+-->
+
+<div class='sensrows' *ngIf="show != 'vertical'">
+    <div class='sensrow'>
+        <div class='caption' *ngIf="show == 'both'">Horizontal</div>
+        <app-input-number
+            [value]='horizontal.sens'
+            (update)='setHorizontal($event)'
+            [min]='getHorizontalBounds().min'
+            [max]='getHorizontalBounds().max'
+            [step]='0.05'
+            [factor]='0.01'
+            [decimals]='2'
+            [snapStep]='5'
+            [accelerate]='true'
+        />
+    </div>
+</div>
+<ng-container *ngIf="show != 'horizontal' && vertical">
+    <div class='sensrows'>
+        <div class='sensrow' [class.active]='!vertical.relative' (click)='selectRelative(vertical, false)'>
+            <div class='caption'>Absolute Vertical</div>
+            <app-input-number
+                *ngIf='!vertical.relative'
+                [value]='vertical.precise'
+                (live)='setPreciseLive($event)'
+                (update)='setPrecise(vertical, $event)'
+                [min]='getPreciseBounds(vertical).min'
+                [max]='getPreciseBounds(vertical).max'
+                [step]='0.05'
+                [factor]='0.001'
+                [decimals]='3'
+                [minDecimals]='2'
+                [snapStep]='50'
+                [accelerate]='true'
+            />
+            <div class='readout' *ngIf='vertical.relative'>{{getPreciseShown(vertical)}}</div>
+        </div>
+        <div class='sensrow' [class.active]='vertical.relative' (click)='selectRelative(vertical, true)'>
+            <div class='caption'>Relative to Horizontal</div>
+            <app-input-number
+                *ngIf='vertical.relative'
+                [value]='getRatio(vertical)'
+                (live)='setRatioLive($event)'
+                (update)='setRatio(vertical, $event)'
+                [min]='getRatioBounds(vertical).min'
+                [max]='getRatioBounds(vertical).max'
+                [step]='0.05'
+                [factor]='0.01'
+                [decimals]='2'
+                [snapStep]='5'
+                [accelerate]='true'
+            />
+            <div class='readout' *ngIf='!vertical.relative'>{{getRatioShown(vertical)}}</div>
+        </div>
+    </div>
+</ng-container>
