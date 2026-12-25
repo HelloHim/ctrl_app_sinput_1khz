@@ -128,3 +128,69 @@ describe('Export all profiles', () => {
     expect(downloads).toEqual([])
   })
 })
+
+describe('Reorder profiles', () => {
+  let device: FakeDevice
+  let sidebar: SidebarComponent
+  let progress: jasmine.SpyObj<HTMLDialogElement>
+  let events: string[]
+  let guard: {add: jasmine.Spy, remove: jasmine.Spy}
+
+  beforeEach(async () => {
+    device = new FakeDevice()
+    for (let i = 1; i <= 12; i++) {
+      device.write(i, new CtrlSectionMeta(i, SectionIndex.META, `Game ${i}`, 0, 1, 1, 0))
+    }
+    await device.profiles.fetchProfileNames()
+    events = []
+    const router = {
+      events: NEVER,
+      url: '/profiles/1',
+      navigateByUrl: async (url: string) => { events.push(url) },
+    } as unknown as Router
+    const webusb = {getProfiles: () => device.profiles} as unknown as WebusbService
+    sidebar = new SidebarComponent(router, webusb)
+    progress = jasmine.createSpyObj('progress', ['showModal', 'close'])
+    progress.close.and.callFake(() => { events.push('close') })
+    spyOn(sidebar, 'getReorderProgressDialog').and.returnValue(progress)
+    spyOn(sidebar, 'getReorderDialog').and.returnValue(jasmine.createSpyObj('dialog', ['showModal', 'close']))
+    guard = {add: spyOn(window, 'addEventListener'), remove: spyOn(window, 'removeEventListener')}
+    sidebar.reorderList = [2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  })
+
+  afterEach(() => clearTimeout(sidebar.exportTimer))
+
+  const expectUnblocked = () => {
+    expect(sidebar.reorderBusy).toBeFalse()
+    expect(guard.add).toHaveBeenCalledOnceWith('beforeunload', sidebar.reorderBeforeUnload)
+    expect(guard.remove).toHaveBeenCalledOnceWith('beforeunload', sidebar.reorderBeforeUnload)
+  }
+
+  it('writes the new order, then closes and opens the page again', async () => {
+    await sidebar.reorderApply()
+    expect(device.read<CtrlSectionMeta>(1, SectionIndex.META).name).toBe('Game 2')
+    expect(device.read<CtrlSectionMeta>(2, SectionIndex.META).name).toBe('Game 1')
+    expect(events).toEqual(['close', '/settings/app', '/profiles/1'])
+    expect(sidebar.exportMessage).toBe('Profiles reordered (2 slots written)')
+    expectUnblocked()
+  })
+
+  it('keeps the error on screen if the profiles cannot be read', async () => {
+    spyOn(console, 'error')
+    device.sectionFails = true
+    await sidebar.reorderApply()
+    expect(sidebar.reorderError).toContain('Nothing was changed')
+    expect(events).toEqual([])
+    expectUnblocked()
+  })
+
+  it('keeps the error on screen if writing fails, and reads those again later', async () => {
+    spyOn(console, 'error')
+    spyOn(device, 'trySetSection').and.rejectWith(Error('Timeout'))
+    await sidebar.reorderApply()
+    expect(sidebar.reorderError).toContain('went wrong while writing')
+    expect([device.profiles.loaded[1], device.profiles.loaded[2]]).toEqual([false, false])
+    expect(events).toEqual([])
+    expectUnblocked()
+  })
+})

@@ -282,11 +282,6 @@ export class SidebarComponent {
         await profiles.fetchProfile(slot, true)
         this.reorderDone++
       }
-      this.reorderBusy = false
-      window.removeEventListener('beforeunload', this.reorderBeforeUnload)
-      this.getReorderProgressDialog().close()
-      await this.reloadProfilePage()
-      this.showResult(`Profiles reordered (${slots.length} slot${slots.length == 1 ? '' : 's'} written)`, false)
     }
     catch (error) {
       console.error('Reorder profiles failed', error)
@@ -294,9 +289,15 @@ export class SidebarComponent {
       this.reorderError = this.reorderWriting
         ? 'Something went wrong while writing, so some profiles may be mixed up. If you saved a backup with Export all profiles, load them back with Load from file.'
         : 'Could not read the profiles from the controller. Nothing was changed.'
+      return  // The dialog stays open with the error.
+    }
+    finally {
       this.reorderBusy = false
       window.removeEventListener('beforeunload', this.reorderBeforeUnload)
     }
+    this.getReorderProgressDialog().close()
+    await this.reloadProfilePage()
+    this.showResult(`Profiles reordered (${written.length} slot${written.length == 1 ? '' : 's'} written)`, false)
   }
 
   closeReorderProgress() {
