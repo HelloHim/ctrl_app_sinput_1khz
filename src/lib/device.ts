@@ -6,6 +6,7 @@ import { HID } from 'lib/hid'
 import { timeoutPromise } from 'lib/delay'
 import { Profiles } from 'lib/profiles'
 import { slotLayer } from 'lib/layers'
+import { Queue } from 'lib/queue'
 import { delay } from 'lib/delay'
 import { Tunes, PresetWithValues } from 'lib/tunes'
 import {
@@ -324,20 +325,14 @@ export class Device {
   }
 
   // Config requests share one pending answer slot too.
-  private configQueue: Promise<unknown> = Promise.resolve()
-
-  private inConfigQueue<T>(task: () => Promise<T>): Promise<T> {
-    const run = this.configQueue.then(task, task)
-    this.configQueue = run.catch(() => {})
-    return run
-  }
+  private configQueue = new Queue()
 
   getConfig(index: ConfigIndex): Promise<PresetWithValues> {
-    return this.inConfigQueue(() => this.getConfigNow(index))
+    return this.configQueue.add(() => this.getConfigNow(index))
   }
 
   setConfig(index: ConfigIndex, preset: number, values: number[]): Promise<number> {
-    return this.inConfigQueue(() => this.setConfigNow(index, preset, values))
+    return this.configQueue.add(() => this.setConfigNow(index, preset, values))
   }
 
   async getConfigNow(index: ConfigIndex): Promise<PresetWithValues> {
@@ -371,20 +366,14 @@ export class Device {
   // Profile requests share one pending answer slot, so two of them at the same
   // time would overwrite each other. This makes them wait for their turn, so
   // the app can be used while a long read (like export all) is running.
-  private sectionQueue: Promise<unknown> = Promise.resolve()
-
-  private inSectionQueue<T>(task: () => Promise<T>): Promise<T> {
-    const run = this.sectionQueue.then(task, task)
-    this.sectionQueue = run.catch(() => {})
-    return run
-  }
+  private sectionQueue = new Queue()
 
   getSection(profileIndex: number, sectionIndex: SectionIndex): Promise<CtrlSection> {
-    return this.inSectionQueue(() => this.getSectionNow(profileIndex, sectionIndex))
+    return this.sectionQueue.add(() => this.getSectionNow(profileIndex, sectionIndex))
   }
 
   setSection(profileIndex: number, section: CtrlSection) {
-    return this.inSectionQueue(() => this.setSectionNow(profileIndex, section))
+    return this.sectionQueue.add(() => this.setSectionNow(profileIndex, section))
   }
 
   async getSectionNow(
